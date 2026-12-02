@@ -30,7 +30,7 @@
 
 4dots is a small file-sharing service you open in a browser: write a note, add photos or files, and get a four-digit code like `4821`. Whoever has the code opens 4dots.app, types it, and gets the drop — no account, no app, no link to forward. Everything is encrypted in your browser before it is uploaded, so the service only ever stores ciphertext. Drops expire after 10 minutes, an hour or a day, and can be set to burn after the first open.
 
-The encrypted drop waits on the server until the recipient opens it, so the sender can close the tab and walk away. Nothing is relayed through a third party.
+The encrypted drop waits on the server until the recipient opens it, so the sender can close the tab and walk away. There is no third-party storage in the path.
 
 **4dots.app is free, has no sign-up, and is open to everyone.** This repository is its source: the frontend, the encryption, the server and the tests. You can read it, audit it, improve it — and, if you want, run your own copy.
 
@@ -100,7 +100,7 @@ Open **[4dots.app](https://4dots.app)**. Free, no account, nothing to install. T
 
 ### Run your own copy (optional)
 
-For people who want their own instance: their own disk, their own uptime, and no third party or relay in the path.
+For people who want their own instance: their own disk, their own uptime, and no third-party storage in the path.
 
 ```sh
 git clone https://github.com/4dotsapp/4dots.git && cd 4dots
@@ -163,8 +163,8 @@ The self-hosted backend keeps short-lived drops in memory and long-lived ones on
 > A four-digit code is quick to share and also quick to guess: there are only 10,000 of them. 4dots is built for things that matter for minutes, not secrets that must stay secret forever.
 
 - **Client-side encryption.** The note and files are sealed in the browser with AES-256-GCM, using a key derived from the code (PBKDF2-SHA256, 600,000 rounds) plus a per-code secret from the server (the pepper).
-- **Storage only sees ciphertext.** On 4dots.app, the instance’s RAM and SSD tiers hold encrypted blobs under random names; in your own copy, your disk does. Neither learns the code or the pepper.
-- **No relay or third-party storage.** The ciphertext goes from the browser to the server that runs the instance, and nowhere else.
+- **Storage only sees ciphertext.** The RAM and SSD tiers hold encrypted blobs under random names. The server sees the code and holds the pepper, but never the plaintext or file names.
+- **No third-party storage.** The ciphertext goes from the browser to the server that runs the instance, and nowhere else.
 - **Guessing is slowed down.** Drops expire, can burn after one open, and each IP gets 12 wrong codes per 10 minutes.
 - **Tampering fails loudly.** Every chunk is authenticated and numbered, so a reordered, cut-short or altered drop will not decrypt.
 - **The ceiling is honest.** Whoever runs the server holds the secret that makes the keys, and with 10,000 codes they could work them out. No four-digit design can avoid that. On 4dots.app that secret belongs to the service; if you run your own copy, it belongs to you.
