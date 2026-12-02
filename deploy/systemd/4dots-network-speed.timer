@@ -1,11 +1,11 @@
 [Unit]
-Description=Refresh the 4dots server internet speed snapshot hourly
+Description=Refresh the 4dots speed snapshot daily
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=1h
+OnCalendar=*-*-* 04:17:00
+Persistent=true
 AccuracySec=1min
-Unit=4dots-network-speed.service
+RandomizedDelaySec=5min
 
 [Install]
 WantedBy=timers.target

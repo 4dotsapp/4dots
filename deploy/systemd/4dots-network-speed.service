@@ -1,8 +1,14 @@
 [Unit]
-Description=Measure and publish 4dots server internet speed
+Description=Publish the 4dots network and storage speed snapshot
+Documentation=https://github.com/4dotsapp/4dots/blob/main/docs/OPERATIONS.md
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
 
 [Service]
 Type=oneshot
-TimeoutStartSec=6min
-WorkingDirectory=/home/saloyek/4dots
-ExecStart=/usr/bin/python3 /home/saloyek/4dots/ops/update-network-speed.py
+# Edit these two paths if the checkout is not at /opt/4dots.
+WorkingDirectory=/opt/4dots
+ExecStart=/usr/bin/python3 /opt/4dots/ops/update-network-speed.py
+TimeoutStartSec=10min
+Nice=10

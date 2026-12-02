@@ -90,18 +90,18 @@ test-server details are discarded.
 The included systemd units run it once a day:
 
 ```sh
-mkdir -p ~/.config/systemd/user
-cp deploy/systemd/4dots-network-speed.* ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now 4dots-network-speed.timer
-systemctl --user list-timers 4dots-network-speed.timer
+sudo cp deploy/systemd/4dots-network-speed.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now 4dots-network-speed.timer
+systemctl list-timers 4dots-network-speed.timer
 ```
 
-They need permission to run `docker` and user lingering
-(`loginctl enable-linger "$USER"`). The timer is deliberately spread over a few
-minutes so a fleet of instances does not hit the same Speedtest server at once.
-The script is optional; without it the status page simply omits the measured
-rates.
+The service assumes the checkout is at `/opt/4dots` and runs as root so it can
+call `docker`. Edit `WorkingDirectory` and `ExecStart` in the unit if your paths
+differ, or drop the service to a user that belongs to the `docker` group. The
+timer is deliberately spread over a few minutes so a fleet of instances does
+not hit the same Speedtest server at once. The script is optional; without it
+the status page simply omits the measured rates.
 
 ## Incident checklist
 
