@@ -8,7 +8,7 @@
 <h1 align="center">4dots</h1>
 
 <p align="center">
-  <img src="docs/banner-dark.webp" alt="4dots banner reading “Send a note or a file. Open it with four digits.” beside a large 4861 code" width="1280" height="440">
+  <img src="docs/banner-dark.webp?v=2" alt="4dots banner reading “Send a note or a file. Open it with four digits.” beside a large 4861 code" width="1280" height="440">
 </p>
 
 <p align="center">
@@ -16,7 +16,9 @@
   Free, no account, encrypted in your browser.
 </p>
 
-<h2 align="center"><a href="https://4dots.app">Open 4dots.app →</a></h2>
+<p align="center">
+  <a href="https://4dots.app"><img src="docs/brand/open-4dots.png" alt="Open 4dots.app" width="280" height="60"></a>
+</p>
 
 <p align="center">
   <kbd>free</kbd> &nbsp;·&nbsp; <kbd>no accounts</kbd> &nbsp;·&nbsp; <kbd>open source</kbd> &nbsp;·&nbsp; <kbd>self-hostable</kbd>

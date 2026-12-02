@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="4dots: Send a note or a file. Open it with four digits." src="banner-dark.webp" width="100%">
+  <img alt="4dots: Send a note or a file. Open it with four digits." src="banner-dark.webp?v=2" width="100%">
 </p>
 
 <p align="center">
