@@ -69,15 +69,16 @@ Only the 24-hour tier is durable. A consistent copy needs the container stopped
 so SQLite is not written mid-copy:
 
 ```sh
-DATA_DIR=${FOURDOTS_DATA_DIR:-./data}
+# use the FOURDOTS_DATA_DIR value from .env
+DATA_DIR=./data
 docker compose stop
 tar -C "$DATA_DIR" -czf 4dots-backup-$(date +%F).tar.gz state.db drops
 docker compose start
 ```
 
-Restore by stopping the container, unpacking the archive over
-`$DATA_DIR`, and starting it again. RAM-tier drops are not in the
-backup and cannot be recovered.
+Restore by stopping the container, unpacking the archive over `DATA_DIR`, and
+starting it again. RAM-tier drops are not in the backup and cannot be
+recovered.
 
 ## Status-page measurements
 
