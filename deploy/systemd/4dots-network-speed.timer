@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the 4dots server internet speed snapshot hourly
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+AccuracySec=1min
+Unit=4dots-network-speed.service
+
+[Install]
+WantedBy=timers.target

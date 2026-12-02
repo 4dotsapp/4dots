@@ -1,0 +1,8 @@
+[Unit]
+Description=Measure and publish 4dots server internet speed
+
+[Service]
+Type=oneshot
+TimeoutStartSec=6min
+WorkingDirectory=/home/saloyek/4dots
+ExecStart=/usr/bin/python3 /home/saloyek/4dots/ops/update-network-speed.py
