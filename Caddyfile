@@ -1,5 +1,6 @@
-# Caddy handles TLS automatically (ACME). Point FOURDOTS_DOMAIN in compose.yaml
-# at a hostname whose A/AAAA record already points at this machine.
+# Standalone Caddy example. Caddy handles TLS automatically (ACME).
+# Set FOURDOTS_DOMAIN to a hostname whose A/AAAA record already points here,
+# and run Caddy on the same Docker network as the app.
 {$FOURDOTS_DOMAIN} {
 	encode zstd gzip
 
