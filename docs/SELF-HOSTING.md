@@ -266,7 +266,7 @@ memory pressure, byte-identical downloads, and recovery).
 | `FOURDOTS_SWEEP_SECONDS` | `15` | How often the tier policy and the expiry sweep run. |
 | `FOURDOTS_ORPHAN_GRACE_SECONDS` | `21600` | Do not delete unreferenced blob files younger than this. An upload in progress is not in the metadata yet, so it looks like an orphan. |
 | `FOURDOTS_MISS_BURST` | `120` | Wrong codes allowed in a burst across all IPs before the global bucket is empty. Correct codes still open while it is empty. |
-| `FOURDOTS_MISS_REFILL_PER_MIN` | `4` | How fast the global wrong-code bucket refills. At the default, a full sweep of the 10,000 codes takes longer than a 24-hour drop lives. |
+| `FOURDOTS_MISS_REFILL_PER_MIN` | `0.5` | How fast the global wrong-code bucket refills. At the default, a full sweep of the 10,000 codes takes longer than a 24-hour drop lives. |
 | `FOURDOTS_TRUSTED_PROXIES` | loopback, private networks and Cloudflare | Comma-separated CIDRs whose `CF-Connecting-IP` / `X-Forwarded-For` headers are believed. Set it to `none` to ignore proxy headers entirely, or to your own proxy's range. A direct client cannot spoof its IP when its address is not in this list. |
 | `FOURDOTS_DATA_DIR` | `./data` | Host directory mounted at `/data` (SSD tier and `state.db`). Read by Compose from `.env`. |
 | `FOURDOTS_PORT` | `8080` | Host port to publish. Put a TLS-terminating proxy in front for HTTPS. |

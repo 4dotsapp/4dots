@@ -63,7 +63,7 @@ LIMITS = {  # kind -> (max, window seconds)
 # bucket refills slowly enough that a full sweep takes longer than the longest
 # drop TTL (24 hours).
 DEFAULT_MISS_BURST = 120
-DEFAULT_MISS_REFILL_PER_MIN = 4.0
+DEFAULT_MISS_REFILL_PER_MIN = 0.5
 # CF-Connecting-IP and X-Forwarded-For are only honoured when the connection
 # really came from one of these networks. Otherwise a client can choose its own
 # "IP" per request and walk straight past the per-IP limit.
