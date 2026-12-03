@@ -32,6 +32,7 @@ import base64
 import errno
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -57,6 +58,31 @@ LIMITS = {  # kind -> (max, window seconds)
     "create": (30, 600),
     "miss": (12, 600),
 }
+# Wrong codes are also capped globally, so rotating source addresses cannot
+# sweep the 10,000-code space in minutes. A burst of typos is allowed, then the
+# bucket refills slowly enough that a full sweep takes longer than the longest
+# drop TTL (24 hours).
+DEFAULT_MISS_BURST = 120
+DEFAULT_MISS_REFILL_PER_MIN = 4.0
+# CF-Connecting-IP and X-Forwarded-For are only honoured when the connection
+# really came from one of these networks. Otherwise a client can choose its own
+# "IP" per request and walk straight past the per-IP limit.
+CLOUDFLARE_NETWORKS = (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+    "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+    "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
+)
+DEFAULT_TRUSTED_PROXIES = tuple(
+    ipaddress.ip_network(item, strict=False)
+    for item in (
+        "127.0.0.0/8", "::1/128",                                # proxy on localhost
+        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",         # Docker / LAN
+        "fc00::/7", "fe80::/10",
+    ) + CLOUDFLARE_NETWORKS
+)
 # A part file is written under its final name and only recorded in the database
 # once the upload finishes, so an in-flight upload looks like an orphan to the
 # sweeper. Never delete an unreferenced file until it has been idle this long.
@@ -67,6 +93,35 @@ TIER_SSD = "ssd"
 
 def token(nbytes: int = 24) -> str:
     return base64.urlsafe_b64encode(secrets.token_bytes(nbytes)).decode().rstrip("=")
+
+
+def parse_ip(value: str):
+    """Parse an address, folding IPv4-mapped IPv6 back to plain IPv4."""
+    address = ipaddress.ip_address(value)
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        return address.ipv4_mapped
+    return address
+
+
+def parse_networks(value: str) -> tuple:
+    networks = []
+    for item in value.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            sys.stderr.write(f"ignoring invalid trusted proxy {item!r}\n")
+    return tuple(networks)
+
+
+def ip_in_networks(value: str, networks) -> bool:
+    try:
+        address = parse_ip(value)
+    except ValueError:
+        return False
+    return any(address in network for network in networks)
 
 
 def sha256_text(text: str) -> str:
@@ -129,7 +184,9 @@ class Store:
     def __init__(self, root: Path, max_bytes: int, part_bytes: int,
                  ram_dir: Path, ssd_dir: Path, ram_min_bytes: int, ram_max_bytes: int,
                  ram_min_free_bytes: int = 64 * 1024 * 1024,
-                 orphan_grace_seconds: int = DEFAULT_ORPHAN_GRACE_SECONDS):
+                 orphan_grace_seconds: int = DEFAULT_ORPHAN_GRACE_SECONDS,
+                 miss_burst: int = DEFAULT_MISS_BURST,
+                 miss_refill_per_min: float = DEFAULT_MISS_REFILL_PER_MIN):
         self.root = root
         self.orphan_grace_seconds = max(0, orphan_grace_seconds)
         self.max_bytes = max_bytes
@@ -163,6 +220,12 @@ class Store:
         self.db.commit()
         self.rate = {}
         self.rate_lock = threading.Lock()
+        self._rate_hits = 0
+        self.miss_bucket_capacity = max(1, int(miss_burst))
+        self.miss_bucket_tokens = float(self.miss_bucket_capacity)
+        self.miss_bucket_refill = max(0.001, float(miss_refill_per_min) / 60.0)
+        self.miss_bucket_updated = time.monotonic()
+        self.miss_bucket_lock = threading.Lock()
         self.stats_lock = threading.Lock()
         self.migrations = 0
         self.migrated_bytes = 0
@@ -231,6 +294,11 @@ class Store:
         return out
 
     # ── rate limiting ──
+    def _prune_rate(self, now: float) -> None:
+        """Drop expired counters. Called with rate_lock held."""
+        for key in [key for key, entry in self.rate.items() if entry[1] <= now]:
+            del self.rate[key]
+
     def blocked(self, kind: str, ip: str) -> int:
         limit, window = LIMITS[kind]
         now = time.time()
@@ -249,6 +317,30 @@ class Store:
                 entry = [0, now + window]
             entry[0] += 1
             self.rate[(kind, ip)] = entry
+            self._rate_hits += 1
+            if self._rate_hits % 1024 == 0:
+                self._prune_rate(now)
+
+    def miss(self, ip: str) -> int:
+        """Record a wrong code and return seconds to wait, or 0 if allowed.
+
+        The per-IP counter is always updated. The global bucket is what stops a
+        distributed sweep of all 10,000 codes; it is only charged for wrong
+        codes, so a correct code still opens while the bucket is empty.
+        """
+        self.hit("miss", ip)
+        with self.miss_bucket_lock:
+            now = time.monotonic()
+            self.miss_bucket_tokens = min(
+                self.miss_bucket_capacity,
+                self.miss_bucket_tokens
+                + (now - self.miss_bucket_updated) * self.miss_bucket_refill,
+            )
+            self.miss_bucket_updated = now
+            if self.miss_bucket_tokens >= 1:
+                self.miss_bucket_tokens -= 1
+                return 0
+            return max(1, int((1 - self.miss_bucket_tokens) / self.miss_bucket_refill))
 
     # ── code allocation ──
     def reserve(self, ip: str, ttl: int) -> dict:
@@ -274,31 +366,33 @@ class Store:
         raise ApiError(503, "No free codes right now.")
 
     def reservation(self, code: str, token_value: str):
-        row = self.db.execute(
-            "SELECT reservation, pepper, parts, tier, ttl, burn, expires_at, revoke_hash, committed"
-            " FROM drops WHERE code=?", (code,)
-        ).fetchone()
-        if not row:
-            return None
-        stored, pepper, parts, tier, ttl, burn, expires_at, revoke_hash, committed = row
-        if not stored or not hmac.compare_digest(stored, token_value):
-            return None
-        return {
-            "pepper": pepper,
-            "parts": self._parts(parts),
-            "tier": tier or TIER_SSD,
-            "ttl": ttl,
-            "burn": bool(burn),
-            "expires_at": expires_at,
-            "revoke_hash": revoke_hash,
-            "committed": committed,
-        }
+        with self.lock:
+            row = self.db.execute(
+                "SELECT reservation, pepper, parts, tier, ttl, burn, expires_at, revoke_hash, committed"
+                " FROM drops WHERE code=?", (code,)
+            ).fetchone()
+            if not row:
+                return None
+            stored, pepper, parts, tier, ttl, burn, expires_at, revoke_hash, committed = row
+            if not stored or not hmac.compare_digest(stored, token_value):
+                return None
+            return {
+                "pepper": pepper,
+                "parts": self._parts(parts),
+                "tier": tier or TIER_SSD,
+                "ttl": ttl,
+                "burn": bool(burn),
+                "expires_at": expires_at,
+                "revoke_hash": revoke_hash,
+                "committed": committed,
+            }
 
     def drop(self, code: str):
-        return self.db.execute(
-            "SELECT reservation, pepper, parts, tier, ttl, burn, expires_at, revoke_hash,"
-            " committed, opened FROM drops WHERE code=?", (code,)
-        ).fetchone()
+        with self.lock:
+            return self.db.execute(
+                "SELECT reservation, pepper, parts, tier, ttl, burn, expires_at, revoke_hash,"
+                " committed, opened FROM drops WHERE code=?", (code,)
+            ).fetchone()
 
     def note_part(self, code: str, index: int, name: str, size: int, tier: str) -> None:
         with self.lock:
@@ -340,11 +434,12 @@ class Store:
         return {"code": code, "expiresAt": now + ttl * 1000, "burn": burn, "revokeToken": revoke}
 
     def revoke(self, code: str, revoke_token: str) -> bool:
-        row = self.db.execute("SELECT revoke_hash FROM drops WHERE code=?", (code,)).fetchone()
-        if not row or not row[0] or not hmac.compare_digest(row[0], sha256_text(revoke_token)):
-            return False
-        self.delete(code)
-        return True
+        with self.lock:
+            row = self.db.execute("SELECT revoke_hash FROM drops WHERE code=?", (code,)).fetchone()
+            if not row or not row[0] or not hmac.compare_digest(row[0], sha256_text(revoke_token)):
+                return False
+            self.delete(code)
+            return True
 
     def mark_opened(self, code: str) -> None:
         with self.lock:
@@ -352,13 +447,13 @@ class Store:
             self.db.commit()
 
     def delete(self, code: str) -> None:
-        row = self.db.execute("SELECT parts FROM drops WHERE code=?", (code,)).fetchone()
-        if row:
-            for part in self._parts(row[0]).values():
-                name = part.get("name")
-                if name:
-                    (self.tier_dir(part.get("tier", TIER_SSD)) / name).unlink(missing_ok=True)
         with self.lock:
+            row = self.db.execute("SELECT parts FROM drops WHERE code=?", (code,)).fetchone()
+            if row:
+                for part in self._parts(row[0]).values():
+                    name = part.get("name")
+                    if name:
+                        (self.tier_dir(part.get("tier", TIER_SSD)) / name).unlink(missing_ok=True)
             self.db.execute("DELETE FROM drops WHERE code=?", (code,))
             self.db.commit()
 
@@ -549,9 +644,18 @@ class Handler(BaseHTTPRequestHandler):
 
     @property
     def ip(self) -> str:
-        return (self.headers.get("cf-connecting-ip")
-                or self.headers.get("x-forwarded-for", "").split(",")[0].strip()
-                or self.client_address[0])
+        peer = self.client_address[0]
+        # Only a real proxy may tell us who the client is. A direct request can
+        # put anything in these headers, so trusting them would make the per-IP
+        # limit worthless.
+        if ip_in_networks(peer, self.server.trusted_proxies):
+            forwarded = (self.headers.get("cf-connecting-ip")
+                         or self.headers.get("x-forwarded-for", "").split(",")[0].strip())
+            try:
+                return str(parse_ip(forwarded))
+            except ValueError:
+                pass
+        return peer
 
     def json(self, status: int, payload: dict, extra: dict | None = None) -> None:
         body = json.dumps(payload).encode()
@@ -933,20 +1037,33 @@ class Handler(BaseHTTPRequestHandler):
         self.json(201, result)
 
     # ── download: stream the parts back to back ──
+    def _wrong_code(self, store: Store, ip: str) -> None:
+        """Count a wrong guess, then answer 404 unless a limit says wait."""
+        wait = store.miss(ip)
+        if wait:
+            raise ApiError(429, "Too many wrong codes. Try again in a few minutes.",
+                           {"retry-after": str(wait)})
+        raise ApiError(404, "No drop matches that code. It may have expired or already been opened.")
+
     def open_drop(self, code: str) -> None:
         store = self.store
+        ip = self.ip
+        wait = store.blocked("miss", ip)
+        if wait:
+            raise ApiError(429, "Too many wrong codes. Try again later.",
+                           {"retry-after": str(wait)})
+
         row = store.drop(code)
         if not row:
-            store.hit("miss", self.ip)
-            raise ApiError(404, "No drop matches that code. It may have expired or already been opened.")
+            self._wrong_code(store, ip)
         _, pepper, parts_json, tier, ttl, burn, expires_at, _, committed, opened = row
         if not committed:
-            raise ApiError(404, "No drop matches that code. It may have expired or already been opened.")
+            self._wrong_code(store, ip)
         if expires_at and expires_at < int(time.time() * 1000):
             store.delete(code)
-            raise ApiError(404, "No drop matches that code. It may have expired or already been opened.")
+            self._wrong_code(store, ip)
         if opened and burn:
-            raise ApiError(404, "No drop matches that code. It may have expired or already been opened.")
+            self._wrong_code(store, ip)
 
         parts = store._parts(parts_json)
         ordered = [parts[str(i)] for i in range(len(parts)) if str(i) in parts]
@@ -1016,7 +1133,21 @@ def main():
                         default=int(os.environ.get("FOURDOTS_SWEEP_SECONDS", "15")))
     parser.add_argument("--orphan-grace-seconds", type=int,
                         default=int(os.environ.get("FOURDOTS_ORPHAN_GRACE_SECONDS", "21600")))
+    parser.add_argument("--miss-burst", type=int,
+                        default=int(os.environ.get("FOURDOTS_MISS_BURST", str(DEFAULT_MISS_BURST))))
+    parser.add_argument("--miss-refill-per-min", type=float,
+                        default=float(os.environ.get("FOURDOTS_MISS_REFILL_PER_MIN",
+                                                     str(DEFAULT_MISS_REFILL_PER_MIN))))
+    parser.add_argument("--trusted-proxies",
+                        default=os.environ.get("FOURDOTS_TRUSTED_PROXIES"))
     args = parser.parse_args()
+
+    if args.trusted_proxies is None:
+        trusted_proxies = DEFAULT_TRUSTED_PROXIES
+    elif args.trusted_proxies.strip().lower() in ("", "none", "off", "false", "0"):
+        trusted_proxies = ()
+    else:
+        trusted_proxies = parse_networks(args.trusted_proxies)
 
     root = Path(args.data)
     root.mkdir(parents=True, exist_ok=True)
@@ -1030,11 +1161,13 @@ def main():
 
     store = Store(root, args.max_mb * 1024 * 1024, args.part_mb * 1024 * 1024,
                   ram_dir, ssd_dir, args.ram_min_mb * 1024 * 1024, ram_max,
-                  args.ram_min_free_mb * 1024 * 1024, args.orphan_grace_seconds)
+                  args.ram_min_free_mb * 1024 * 1024, args.orphan_grace_seconds,
+                  args.miss_burst, args.miss_refill_per_min)
 
     server = Server((args.host, args.port), Handler)
     server.store = store
     server.public_dir = args.public
+    server.trusted_proxies = trusted_proxies
     server.kdf_iterations = int(os.environ.get("FOURDOTS_KDF_ITERATIONS", "600000"))
 
     stop = threading.Event()
@@ -1047,6 +1180,10 @@ def main():
           f"needs >= {args.ram_min_mb} MB free memory, cap {ram_max // (1024*1024)} MB)", flush=True)
     print(f"  SSD tier    : {ssd_dir}", flush=True)
     print(f"  orphan grace: {args.orphan_grace_seconds}s", flush=True)
+    print(f"  wrong-code  : {LIMITS['miss'][0]}/{LIMITS['miss'][1]}s per IP, "
+          f"global bucket {args.miss_burst} burst / {args.miss_refill_per_min:g} per minute",
+          flush=True)
+    print(f"  trusted proxy: {len(trusted_proxies)} network(s)", flush=True)
     print(f"  max {args.max_mb} MB per drop, parts of {args.part_mb} MB, "
           f"PBKDF2 {server.kdf_iterations} rounds", flush=True)
     try:

@@ -4,7 +4,7 @@
 
 How to use it: open https://4dots.app, write a note or add files, and press "Encrypt & get code". Share the four digits or the link. The recipient opens https://4dots.app, switches to Receive and types the code, or opens the link.
 
-Four digits are quick to share and also quick to guess, so 4dots suits things that matter for minutes, not long-term secrets. Wrong codes are rate-limited per IP.
+Four digits are quick to share and also quick to guess, so 4dots suits things that matter for minutes, not long-term secrets. Wrong codes are rate-limited per IP and by a global budget, so a distributed sweep cannot cover all 10,000 codes before the longest drop expires.
 
 ## Links
 

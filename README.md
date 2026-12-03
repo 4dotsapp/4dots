@@ -167,7 +167,7 @@ The self-hosted backend keeps short-lived drops in memory and long-lived ones on
 - **Client-side encryption.** The note and files are sealed in the browser with AES-256-GCM, using a key derived from the code (PBKDF2-SHA256, 600,000 rounds) plus a per-code secret from the server (the pepper).
 - **Storage only sees ciphertext.** The RAM and SSD tiers hold encrypted blobs under random names. The server sees the code and holds the pepper, but never the plaintext or file names.
 - **No third-party storage.** The ciphertext goes from the browser to the server that runs the instance, and nowhere else.
-- **Guessing is slowed down.** Drops expire, can burn after one open, and each IP gets 12 wrong codes per 10 minutes.
+- **Guessing is slowed down.** Drops expire, can burn after one open, each IP gets 12 wrong codes per 10 minutes, and a global bucket caps wrong codes across all IPs so a distributed sweep cannot cover the 10,000 codes before the longest drop expires. Proxy headers are only trusted when the request really came from a configured proxy, so a client cannot pick its own IP.
 - **Tampering fails loudly.** Every chunk is authenticated and numbered, so a reordered, cut-short or altered drop will not decrypt.
 - **The ceiling is honest.** Whoever runs the server holds the secret that makes the keys, and with 10,000 codes they could work them out. No four-digit design can avoid that. On 4dots.app that secret belongs to the service; if you run your own copy, it belongs to you.
 
