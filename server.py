@@ -673,23 +673,27 @@ class Handler(BaseHTTPRequestHandler):
         self.json(err.status, {"error": err.message}, err.headers)
 
     def read_static(self, path: str):
-        root = Path(self.server.public_dir)
-        root = root.resolve()
+        """Resolve a request path to a file in public/, or None.
+
+        Returning None for an unknown path matters for search engines: the old
+        fallback answered every made-up URL with index.html and a 200, so
+        crawlers saw an endless supply of duplicate home pages instead of a
+        missing page. There are no path-based routes here (share links use
+        /#1234), so anything that doesn't name a real file is genuinely absent.
+        """
+        root = Path(self.server.public_dir).resolve()
         rel = path.lstrip("/") or "index.html"
         target = (root / rel).resolve()
-        if not str(target).startswith(str(root)):
-            target = root / "index.html"
-        if not target.is_file():
-            # Clean URLs: /terms serves terms.html, like the upstream static host.
-            if not Path(rel).suffix:
-                candidate = (root / (rel + ".html")).resolve()
-                if str(candidate).startswith(str(root)) and candidate.is_file():
-                    target = candidate
-        if not target.is_file():
-            target = root / "index.html"
-        if not target.is_file():
-            raise ApiError(404, "Not found.")
-        return target
+        if target != root and root not in target.parents:
+            return None
+        if target.is_file():
+            return target
+        # Clean URLs: /terms serves terms.html, like the upstream static host.
+        if not Path(rel).suffix:
+            candidate = (root / (rel + ".html")).resolve()
+            if candidate != root and root in candidate.parents and candidate.is_file():
+                return candidate
+        return None
 
     ASSET_VERSION_RE = re.compile(
         r'((?:src|href)="/(?:app\.js|styles\.css|config\.js))(?:\?[^"]*)?(")')
@@ -752,7 +756,32 @@ class Handler(BaseHTTPRequestHandler):
         return self.ASSET_VERSION_RE.sub(stamp, data.decode("utf-8")).encode("utf-8")
 
     def serve_static(self, path: str) -> None:
+        # Keep one URL per document. /faq.html and /index.html resolve to the
+        # same bytes as /faq and /, so send the duplicate to the clean URL
+        # instead of letting both get indexed.
+        if path.endswith(".html") and path != "/404.html":
+            clean = path[:-5] or "/"
+            if clean == "/index":
+                clean = "/"
+            if self.read_static(clean) is not None:
+                query = self.path.split("?", 1)[1] if "?" in self.path else ""
+                self.send_response(301)
+                self.send_header("location", clean + (f"?{query}" if query else ""))
+                self.send_header("content-length", "0")
+                self.send_header("cache-control", "public, max-age=3600")
+                self.end_headers()
+                return
         target = self.read_static(path)
+        status = 200
+        if target is None:
+            # A missing asset should not turn into an HTML page, but a missing
+            # document gets the styled 404 with a real 404 status code.
+            if Path(path).suffix:
+                raise ApiError(404, "Not found.")
+            target = self.read_static("/404.html")
+            if target is None:
+                raise ApiError(404, "Not found.")
+            status = 404
         stat = target.stat()
         data = target.read_bytes()
         if target.suffix == ".html" and target.name == "index.html":
@@ -783,17 +812,19 @@ class Handler(BaseHTTPRequestHandler):
         cache = ("no-cache, must-revalidate" if target.suffix == ".html"
                  else "public, max-age=300, must-revalidate")
         inm = self.headers.get("if-none-match", "")
-        if inm.strip() == "*" or etag in {item.strip() for item in inm.split(",")}:
+        if status == 200 and (inm.strip() == "*" or etag in {item.strip() for item in inm.split(",")}):
             self.send_response(304)
             self.send_header("etag", etag)
             self.send_header("cache-control", cache)
             self.end_headers()
             return
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("content-type", ctype)
         self.send_header("content-length", str(len(data)))
         self.send_header("etag", etag)
         self.send_header("cache-control", cache)
+        if status == 404:
+            self.send_header("x-robots-tag", "noindex")
         self.send_header(
             "content-security-policy",
             "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; "
