@@ -88,6 +88,27 @@
         "screenshot": "https://4dots.app/og.png",
         "license": "https://opensource.org/licenses/MIT",
         "publisher": { "@id": "https://4dots.app/#organization" }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://4dots.app/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is 4dots free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no paid tier, no account and no advertising. The code is open source, so you can also run your own copy." }
+          },
+          {
+            "@type": "Question",
+            "name": "How large can a drop be?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Up to 1 GB in total per drop, including the note and every attached file. Split larger transfers into more than one drop." }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need an account or an email address?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. 4dots has no sign-up. You do not give an email address, a phone number or a name to send or receive a drop." }
+          }
+        ]
       }
     ]
   }
@@ -270,6 +291,25 @@
 
       </div>
     </main>
+
+    <section class="home-read reveal d4" aria-labelledby="home-about">
+      <h2 id="home-about">Encrypted file sharing, without the account</h2>
+      <p>4dots is a free way to hand over a note, a photo or a file up to 1 GB. Nothing needs to be installed and nobody has to sign up: the sender gets four digits, the recipient types them, and the drop deletes itself when the time is up.</p>
+      <div class="guides">
+        <a class="guide-card" href="/send-large-files"><strong>Send large files</strong><span>Up to 1 GB in one drop, without an email attachment limit.</span></a>
+        <a class="guide-card" href="/secure-file-sharing"><strong>Secure file sharing</strong><span>What is encrypted, what the server can see, and where the limits are.</span></a>
+        <a class="guide-card" href="/how-it-works"><strong>How it works</strong><span>Codes, AES-256-GCM, the storage tiers and what deletion removes.</span></a>
+      </div>
+      <details class="how glass">
+        <summary>Common questions<svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+        <div class="how-body">
+          <p><strong>Is 4dots free?</strong> Yes. There is no paid tier, no account and no advertising. The code is open source, so you can also run your own copy.</p>
+          <p><strong>How large can a drop be?</strong> Up to 1 GB in total per drop, including the note and every attached file. Split larger transfers into more than one drop.</p>
+          <p><strong>Do I need an account or an email address?</strong> No. 4dots has no sign-up. You do not give an email address, a phone number or a name to send or receive a drop.</p>
+          <p><a href="/faq">All questions</a></p>
+        </div>
+      </details>
+    </section>
 
     <footer class="foot">
       <details class="how glass reveal d4">

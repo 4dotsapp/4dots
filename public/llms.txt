@@ -9,5 +9,9 @@ Four digits are quick to share and also quick to guess, so 4dots suits things th
 ## Links
 
 - [4dots](https://4dots.app/): the app
+- [Send large files](https://4dots.app/send-large-files): the 1 GB limit and expiries
+- [Secure file sharing](https://4dots.app/secure-file-sharing): the encryption model and its limits
+- [How it works](https://4dots.app/how-it-works): codes, key derivation, storage tiers and deletion
+- [FAQ](https://4dots.app/faq): common questions answered
 - [Source code](https://github.com/4dotsapp/4dots): MIT licensed; the public instance runs the self-hosted Python backend, with an optional Cloudflare Worker deployment
 - [Docs](https://github.com/4dotsapp/4dots/blob/main/docs/README.md): deployment, API and security model; [self-hosting](https://github.com/4dotsapp/4dots/blob/main/docs/SELF-HOSTING.md) and [operations](https://github.com/4dotsapp/4dots/blob/main/docs/OPERATIONS.md)

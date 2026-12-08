@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Secure File Sharing, Encrypted End to End · 4dots</title>
+  <meta name="description" content="Share files and notes with end-to-end AES-256-GCM encryption, a four-digit code and an expiry. No account, no tracking, nothing left behind.">
+  <link rel="canonical" href="https://4dots.app/secure-file-sharing">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ebe9e4" media="(prefers-color-scheme: light)">
+  <meta name="referrer" content="no-referrer">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="4dots">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://4dots.app/secure-file-sharing">
+  <meta property="og:title" content="Secure file sharing that stays private">
+  <meta property="og:description" content="End-to-end encrypted in the browser, opened with four digits, deleted when it expires. No account and no tracking.">
+  <meta property="og:image" content="https://4dots.app/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="4dots: share anything with four digits.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Secure file sharing that stays private · 4dots">
+  <meta name="twitter:description" content="End-to-end encrypted in the browser, opened with four digits, deleted when it expires.">
+  <meta name="twitter:image" content="https://4dots.app/og.png">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://4dots.app/secure-file-sharing#page",
+        "url": "https://4dots.app/secure-file-sharing",
+        "name": "Secure file sharing that stays private",
+        "description": "Share files and notes with end-to-end AES-256-GCM encryption, a four-digit code and an expiry. No account, no tracking.",
+        "isPartOf": { "@id": "https://4dots.app/#website" },
+        "about": { "@id": "https://4dots.app/#app" },
+        "inLanguage": "en",
+        "dateModified": "2026-12-08"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "4dots", "item": "https://4dots.app/" },
+          { "@type": "ListItem", "position": 2, "name": "Secure file sharing" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is 4dots end-to-end encrypted?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Files and notes are sealed with AES-256-GCM in the sender's browser and opened in the recipient's browser. The server stores and forwards ciphertext, never a readable copy of the content or the file names."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can the server read my files?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not in normal operation, and it never receives plaintext. The key is derived from the four-digit code plus a per-drop secret held by the server, so whoever operates the server could in principle work out a key for a live drop. That is why 4dots is built for short-lived sharing rather than long-term secrets."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is a four-digit code safe?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It is safe in the sense that it is quick to share and rate-limited, not in the sense of a strong password. Four digits give only 10,000 combinations, so drops also expire quickly, can burn after one open, and wrong guesses are limited per IP and by a global budget. Use a password manager or a long random key for anything that must stay secret for years."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <div class="ticker">
+      <div class="track"><span>8853 1206 5512 4821 7360 2741</span><span>8853 1206 5512 4821 7360 2741</span></div>
+      <div class="track"><span>0386 3804 1297 6650 9152 4471</span><span>0386 3804 1297 6650 9152 4471</span></div>
+    </div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="shell">
+    <header class="top">
+      <a class="brand reveal" href="/" aria-label="4dots, home">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="6.5" cy="6.5" r="4.5"/><circle cx="17.5" cy="6.5" r="4.5"/>
+          <circle cx="6.5" cy="17.5" r="4.5"/><circle class="hot" cx="17.5" cy="17.5" r="4.5"/>
+        </svg>
+        <span>4dots</span>
+      </a>
+      <a class="badge glass reveal" href="/">Open 4dots</a>
+    </header>
+
+    <section class="hero">
+      <h1 class="reveal d1">Private file sharing.<br><span>Encrypted before it leaves your device.</span></h1>
+      <p class="lede reveal d2">AES-256-GCM in the browser, a four-digit code to open it, and a drop that deletes itself when the time is up.</p>
+    </section>
+
+    <main class="doc glass reveal d3">
+      <p>Most file transfers ask you to trust a link. 4dots asks you to trust arithmetic: your browser encrypts the file, the server stores the sealed bytes, and the recipient's browser opens them. Between those two browsers, what travels is ciphertext.</p>
+
+      <h2>What is encrypted</h2>
+      <p>The note, the file bytes, the file names and the file types all go inside the encrypted bundle. The server never receives the plaintext of any of them. What it does hold is the code that names the drop, the size, the timestamps, the expiry and whether the drop burns after the first open. Those are the details needed to route and delete it.</p>
+
+      <h2>How the encryption works</h2>
+      <ol>
+        <li><strong>A random salt and nonce.</strong> Every drop gets a fresh 16-byte salt and a fresh nonce prefix, both generated in the browser.</li>
+        <li><strong>A key from the code.</strong> Your browser derives a 256-bit key with PBKDF2-SHA256, 600,000 rounds, using the four-digit code, a per-drop secret from the server, and the salt.</li>
+        <li><strong>Chunked AES-256-GCM.</strong> The bundle is sealed in 4 MiB chunks. Each chunk carries its index and a last-chunk flag in the nonce, so chunks cannot be reordered, dropped or cut short without the decryption failing.</li>
+        <li><strong>Only ciphertext is uploaded.</strong> The server stores parts of the sealed stream and hands them back when someone enters the right code.</li>
+      </ol>
+      <p>The per-drop secret is the part that makes a short code less weak: an attacker who only has the ciphertext cannot start guessing codes without also asking the server, which is where the rate limits live. The trade-off is honest and worth stating plainly: because the server holds that secret and reserved the code, someone who operates the server could in principle derive a key for a live drop.</p>
+
+      <h2>What the server can see</h2>
+      <ul>
+        <li>The four-digit code and the drop's size, age and expiry.</li>
+        <li>Whether the drop burns after the first open.</li>
+        <li>Your IP address, briefly, to enforce creation and wrong-code limits.</li>
+        <li>The ciphertext itself, which is unreadable without the code.</li>
+      </ul>
+      <p>It cannot see the message, the files, their names or their types. There are no accounts, no cookies, no analytics and no ad scripts, so there is no profile to attach any of this to.</p>
+
+      <h2>Why four digits?</h2>
+      <p>Because the hard part of sharing a secret is usually the channel you use to share the key. A four-digit code can be read over the phone, written on a whiteboard, or typed from a lock screen without a second app. The cost is entropy: 10,000 possibilities is small.</p>
+      <p>4dots compensates with time and limits rather than with a longer code. Drops expire after 10 minutes, an hour or a day. Burn after first open makes a code single-use. Wrong guesses are limited per IP and by a global budget, so a distributed sweep cannot try every code before the longest drop expires. Used that way, the code is a hand-off token, not a password.</p>
+      <p class="note">For bank details, recovery phrases, medical records or anything that must stay secret for years, use a password manager or a long random key. 4dots is built for things that matter for minutes.</p>
+
+      <h2>Deletion is part of the design</h2>
+      <p>Every drop has an end. It expires, it burns after the first open, or the sender deletes it early. When that happens the ciphertext is removed from storage. There are no backups, which is deliberate: a copy you forgot about is still a copy.</p>
+      <p>Drops that last 10 minutes or an hour live in server memory. Drops that last a day are written to disk. That means a restart clears the short-lived ones and keeps the 24-hour ones, which is worth knowing before you pick an expiry.</p>
+
+      <h2>You do not have to take our word for it</h2>
+      <p>4dots is open source under the MIT licence. The encryption, the part sizes, the expiry logic and the deletion path are all in the <a href="https://github.com/4dotsapp/4dots">repository</a>. You can watch the network panel while a drop uploads and see that only the sealed stream leaves the browser, or run the whole service yourself from the <a href="https://github.com/4dotsapp/4dots/blob/main/docs/SELF-HOSTING.md">self-hosting guide</a>.</p>
+
+      <h2>When 4dots is the right tool</h2>
+      <p>It fits a password you need to pass to a colleague, a document that should not sit in an inbox, a photo you would rather not upload to a permanent gallery, or a build you want to hand over for an hour. It does not fit long-term storage, regulated records, or a team that needs access control and an audit trail.</p>
+
+      <h2>Questions people ask</h2>
+      <h3>Is 4dots end-to-end encrypted?</h3>
+      <p>Yes. Files and notes are sealed with AES-256-GCM in the sender's browser and opened in the recipient's browser. The server stores and forwards ciphertext, never a readable copy of the content or the file names.</p>
+      <h3>Can the server read my files?</h3>
+      <p>Not in normal operation, and it never receives plaintext. The key comes from the code plus a per-drop secret held by the server, so whoever operates the server could in principle work out a key for a live drop. That is why the service is aimed at short-lived sharing.</p>
+      <h3>Is a four-digit code safe?</h3>
+      <p>It is quick to share and rate-limited, not a strong password. Four digits give 10,000 combinations, so drops expire quickly, can burn after one open, and wrong guesses are limited. Use a password manager for anything that must stay secret for years.</p>
+
+      <div class="cta">
+        <a class="btn btn-primary" href="/">Share something privately</a>
+        <a class="btn btn-glass" href="/how-it-works">Read the technical detail</a>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p class="fine guide-foot reveal d4">
+        <a href="/send-large-files">Send large files</a>
+        <a href="/how-it-works">How it works</a>
+        <a href="/faq">FAQ</a>
+        <a href="/status">Status</a>
+      </p>
+      <p class="fine legal reveal d4"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/dmca">DMCA</a></p>
+    </footer>
+  </div>
+</body>
+</html>

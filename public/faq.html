@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>4dots FAQ — Codes, Encryption, Limits and Expiry</title>
+  <meta name="description" content="Answers to the common questions about 4dots: file size, expiry, burn after reading, encryption, wrong codes, deletion and self-hosting.">
+  <link rel="canonical" href="https://4dots.app/faq">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ebe9e4" media="(prefers-color-scheme: light)">
+  <meta name="referrer" content="no-referrer">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="4dots">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://4dots.app/faq">
+  <meta property="og:title" content="4dots FAQ — codes, encryption, limits and expiry">
+  <meta property="og:description" content="File size, expiry, burn after reading, encryption, wrong codes, deletion and self-hosting, answered in plain language.">
+  <meta property="og:image" content="https://4dots.app/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="4dots: share anything with four digits.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="4dots FAQ">
+  <meta name="twitter:description" content="File size, expiry, encryption, wrong codes and deletion, answered in plain language.">
+  <meta name="twitter:image" content="https://4dots.app/og.png">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://4dots.app/faq#page",
+        "url": "https://4dots.app/faq",
+        "name": "4dots FAQ",
+        "description": "Answers to the common questions about 4dots: file size, expiry, burn after reading, encryption, wrong codes, deletion and self-hosting.",
+        "isPartOf": { "@id": "https://4dots.app/#website" },
+        "about": { "@id": "https://4dots.app/#app" },
+        "inLanguage": "en",
+        "dateModified": "2026-12-08"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "4dots", "item": "https://4dots.app/" },
+          { "@type": "ListItem", "position": 2, "name": "FAQ" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is 4dots?",
+            "acceptedAnswer": { "@type": "Answer", "text": "4dots is a small file and note sharing service. You add something, get a four-digit code, and the other person enters that code to open it. Files are encrypted in the browser before upload and the drop deletes itself when it expires." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is 4dots free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no paid tier, no account and no advertising. The code is open source, so you can also run your own copy." }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need an account or an email address?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. 4dots has no sign-up. You do not give an email address, a phone number or a name to send or receive a drop." }
+          },
+          {
+            "@type": "Question",
+            "name": "How large can a drop be?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Up to 1 GB in total per drop, including the note and every attached file. Split larger transfers into more than one drop." }
+          },
+          {
+            "@type": "Question",
+            "name": "How long does a drop last?",
+            "acceptedAnswer": { "@type": "Answer", "text": "You choose 10 minutes, one hour or one day when you send. After that the drop expires and the ciphertext is removed. Ten-minute and one-hour drops live in memory and do not survive a restart; one-day drops are written to disk." }
+          },
+          {
+            "@type": "Question",
+            "name": "What does burn after first open do?",
+            "acceptedAnswer": { "@type": "Answer", "text": "It makes the drop single-use. The first successful open deletes it, so a second attempt with the same code will not work. It is on by default and can be switched off when you send." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I delete a drop before it expires?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, while the tab that created it is still open. The Delete now button uses a token that only that page holds, so keep the tab open until you are sure you will not need to revoke the drop. Once it is closed, the code expires on its own." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my file encrypted?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your browser encrypts the note, the files and the file names with AES-256-GCM before anything is uploaded, and the recipient's browser decrypts them. The server only stores ciphertext." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can 4dots read my files?",
+            "acceptedAnswer": { "@type": "Answer", "text": "It never receives plaintext. The key is derived from the four-digit code plus a per-drop secret held by the server, so whoever operates the server could in principle work out a key for a live drop. 4dots is designed for short-lived sharing, not for secrets that must stay secret for years." }
+          },
+          {
+            "@type": "Question",
+            "name": "Why a four-digit code instead of a link?",
+            "acceptedAnswer": { "@type": "Answer", "text": "A link still has to be sent, and four digits are easier to read aloud, type on a phone, or write down. The code is also short enough to pair with a QR code. The trade-off is lower entropy, which is why drops expire and wrong guesses are limited." }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if someone guesses the code?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Wrong attempts are rate-limited per IP and against a global budget, so a script cannot try all 10,000 codes before the drop expires. Burn after first open and short expiries make a successful guess much less useful. Still, do not use 4dots for long-term secrets." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the recipient need an app?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. They open 4dots.app in a modern browser, switch to Receive, and type the four digits. Decryption happens on their device, and they choose whether to save the files." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does 4dots use cookies or analytics?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No cookies, no analytics, no ads and no third-party scripts. The only thing 4dots saves in your browser is a setting for lighter animations; everything else, including the token for deleting a drop, lives in the page while it is open." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I run 4dots myself?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The code is MIT licensed and the repository includes a self-hosting guide with Docker, a Caddy gate and the storage tiers. You can run the Python backend or the optional Cloudflare Worker." }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I report abuse?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Email support@4dots.app with the code and what you found. The DMCA page covers copyright complaints. Drops are short-lived, but a report can still get a live code removed." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <div class="ticker">
+      <div class="track"><span>7360 2741 0937 8853 1206 5512</span><span>7360 2741 0937 8853 1206 5512</span></div>
+      <div class="track"><span>4471 0386 3804 1297 6650 9152</span><span>4471 0386 3804 1297 6650 9152</span></div>
+    </div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="shell">
+    <header class="top">
+      <a class="brand reveal" href="/" aria-label="4dots, home">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="6.5" cy="6.5" r="4.5"/><circle cx="17.5" cy="6.5" r="4.5"/>
+          <circle cx="6.5" cy="17.5" r="4.5"/><circle class="hot" cx="17.5" cy="17.5" r="4.5"/>
+        </svg>
+        <span>4dots</span>
+      </a>
+      <a class="badge glass reveal" href="/">Open 4dots</a>
+    </header>
+
+    <section class="hero">
+      <h1 class="reveal d1">Questions,<br><span>answered plainly.</span></h1>
+      <p class="lede reveal d2">Size, expiry, encryption and the limits of a four-digit code. If something is missing, write to support@4dots.app.</p>
+    </section>
+
+    <main class="doc glass reveal d3">
+      <h2>What is 4dots?</h2>
+      <p>4dots is a small file and note sharing service. You add something, get a four-digit code, and the other person enters that code to open it. Files are encrypted in the browser before upload and the drop deletes itself when it expires.</p>
+
+      <h2>Is 4dots free?</h2>
+      <p>Yes. There is no paid tier, no account and no advertising. The code is open source, so you can also run your own copy.</p>
+
+      <h2>Do I need an account or an email address?</h2>
+      <p>No. 4dots has no sign-up. You do not give an email address, a phone number or a name to send or receive a drop.</p>
+
+      <h2>How large can a drop be?</h2>
+      <p>Up to 1 GB in total per drop, including the note and every attached file. Split larger transfers into more than one drop. <a href="/send-large-files">More about sending large files</a>.</p>
+
+      <h2>How long does a drop last?</h2>
+      <p>You choose 10 minutes, one hour or one day when you send. After that the drop expires and the ciphertext is removed. Ten-minute and one-hour drops live in memory and do not survive a restart; one-day drops are written to disk.</p>
+
+      <h2>What does burn after first open do?</h2>
+      <p>It makes the drop single-use. The first successful open deletes it, so a second attempt with the same code will not work. It is on by default and can be switched off when you send.</p>
+
+      <h2>Can I delete a drop before it expires?</h2>
+      <p>Yes, while the tab that created it is still open. The Delete now button uses a token that only that page holds, so keep the tab open until you are sure you will not need to revoke the drop. Once it is closed, the code expires on its own.</p>
+
+      <h2>Is my file encrypted?</h2>
+      <p>Yes. Your browser encrypts the note, the files and the file names with AES-256-GCM before anything is uploaded, and the recipient's browser decrypts them. The server only stores ciphertext. <a href="/secure-file-sharing">Details of the encryption</a>.</p>
+
+      <h2>Can 4dots read my files?</h2>
+      <p>It never receives plaintext. The key is derived from the four-digit code plus a per-drop secret held by the server, so whoever operates the server could in principle work out a key for a live drop. 4dots is designed for short-lived sharing, not for secrets that must stay secret for years.</p>
+
+      <h2>Why a four-digit code instead of a link?</h2>
+      <p>A link still has to be sent, and four digits are easier to read aloud, type on a phone, or write down. The code is also short enough to pair with a QR code. The trade-off is lower entropy, which is why drops expire and wrong guesses are limited.</p>
+
+      <h2>What happens if someone guesses the code?</h2>
+      <p>Wrong attempts are rate-limited per IP and against a global budget, so a script cannot try all 10,000 codes before the drop expires. Burn after first open and short expiries make a successful guess much less useful. Still, do not use 4dots for long-term secrets.</p>
+
+      <h2>Does the recipient need an app?</h2>
+      <p>No. They open 4dots.app in a modern browser, switch to Receive, and type the four digits. Decryption happens on their device, and they choose whether to save the files.</p>
+
+      <h2>Does 4dots use cookies or analytics?</h2>
+      <p>No cookies, no analytics, no ads and no third-party scripts. The only thing 4dots saves in your browser is a setting for lighter animations; everything else, including the token for deleting a drop, lives in the page while it is open.</p>
+
+      <h2>Can I run 4dots myself?</h2>
+      <p>Yes. The code is MIT licensed and the repository includes a self-hosting guide with Docker, a Caddy gate and the storage tiers. You can run the Python backend or the optional Cloudflare Worker.</p>
+
+      <h2>How do I report abuse?</h2>
+      <p>Email support@4dots.app with the code and what you found. The <a href="/dmca">DMCA page</a> covers copyright complaints. Drops are short-lived, but a report can still get a live code removed.</p>
+
+      <div class="cta">
+        <a class="btn btn-primary" href="/">Open 4dots</a>
+        <a class="btn btn-glass" href="/how-it-works">How it works</a>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p class="fine guide-foot reveal d4">
+        <a href="/send-large-files">Send large files</a>
+        <a href="/secure-file-sharing">Secure sharing</a>
+        <a href="/how-it-works">How it works</a>
+        <a href="/status">Status</a>
+      </p>
+      <p class="fine legal reveal d4"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/dmca">DMCA</a></p>
+    </footer>
+  </div>
+</body>
+</html>

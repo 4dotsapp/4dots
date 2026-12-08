@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /admin
+Disallow: /admin.html
+Disallow: /404.html
 
 Sitemap: https://4dots.app/sitemap.xml

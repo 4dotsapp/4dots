@@ -1995,6 +1995,146 @@ label.option {
   }
 }
 
+/* ───────────── guides and the homepage read-more block ───────────── */
+.lede {
+  max-width: 44ch;
+  margin: 12px auto 0;
+  color: var(--text-2);
+  font-size: clamp(15px, 3.6vw, 17px);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.doc h3 {
+  margin: 22px 0 6px;
+  color: var(--text);
+  font: 620 15.5px/1.35 var(--font-display);
+}
+
+.doc ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.doc ol li {
+  margin: 6px 0;
+}
+
+.doc code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.doc .cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 4px;
+}
+
+.doc .cta .btn {
+  width: auto;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.doc .cta .btn-primary {
+  color: var(--ink);
+}
+
+.doc .note {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-left: 2px solid var(--accent);
+  border-radius: 4px 14px 14px 4px;
+  background: var(--fill);
+  font-size: 13.5px;
+}
+
+.doc table {
+  width: 100%;
+  margin: 0 0 14px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.doc th,
+.doc td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc th {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.guides {
+  display: grid;
+  gap: 10px;
+}
+
+.guide-card {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.2s var(--out);
+}
+
+.guide-card:hover {
+  background: var(--fill-2);
+}
+
+.guide-card strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+  font: 600 14.5px/1.3 var(--font-display);
+}
+
+.guide-card span {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.home-read {
+  display: grid;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.home-read h2 {
+  margin: 0;
+  font: 650 19px/1.25 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.home-read > p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.guide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
