@@ -186,7 +186,8 @@ class Store:
                  ram_min_free_bytes: int = 64 * 1024 * 1024,
                  orphan_grace_seconds: int = DEFAULT_ORPHAN_GRACE_SECONDS,
                  miss_burst: int = DEFAULT_MISS_BURST,
-                 miss_refill_per_min: float = DEFAULT_MISS_REFILL_PER_MIN):
+                 miss_refill_per_min: float = DEFAULT_MISS_REFILL_PER_MIN,
+                 disk_min_free_bytes: int = 1024 * 1024 * 1024):
         self.root = root
         self.orphan_grace_seconds = max(0, orphan_grace_seconds)
         self.max_bytes = max_bytes
@@ -194,6 +195,10 @@ class Store:
         self.ram_min_bytes = ram_min_bytes
         self.ram_max_bytes = ram_max_bytes
         self.ram_min_free_bytes = ram_min_free_bytes
+        # Never let the SSD tier eat the disk the rest of the host needs. The
+        # sweeper deletes expired drops, but a burst of large uploads can still
+        # fill it faster than they expire.
+        self.disk_min_free_bytes = max(0, disk_min_free_bytes)
         self.tiers = {TIER_RAM: ram_dir, TIER_SSD: ssd_dir}
         for path in self.tiers.values():
             path.mkdir(parents=True, exist_ok=True)
@@ -240,6 +245,15 @@ class Store:
     # ── tiers ──
     def tier_dir(self, tier: str) -> Path:
         return self.tiers.get(tier, self.tiers[TIER_SSD])
+
+    def has_room(self, tier: str, extra: int = 0) -> bool:
+        """True when the tier can take `extra` more bytes without crossing its floor."""
+        floor = self.disk_min_free_bytes if tier == TIER_SSD else 0
+        try:
+            usage = shutil.disk_usage(self.tier_dir(tier))
+        except OSError:
+            return True
+        return usage.free >= extra + floor
 
     def ram_available(self) -> int:
         """Bytes of memory that may still be used by the RAM tier."""
@@ -346,6 +360,8 @@ class Store:
     def reserve(self, ip: str, ttl: int) -> dict:
         now = int(time.time() * 1000)
         tier = self.tier_for_ttl(ttl)
+        if tier == TIER_SSD and not self.has_room(TIER_SSD, self.part_bytes):
+            raise ApiError(507, "Storage is full right now. Try again later.")
         with self.lock:
             for _ in range(200):
                 code = f"{secrets.randbelow(10000):04d}"
@@ -1010,6 +1026,9 @@ class Handler(BaseHTTPRequestHandler):
             elif row:
                 tier = row[0]
 
+        if not store.has_room(tier, length):
+            raise ApiError(507, "Storage is full right now. Try again later.")
+
         name = f"{code}-{index}-{secrets.token_hex(8)}.bin"
         target = store.tier_dir(tier) / name
         remaining = length
@@ -1164,6 +1183,8 @@ def main():
                         default=int(os.environ.get("FOURDOTS_SWEEP_SECONDS", "15")))
     parser.add_argument("--orphan-grace-seconds", type=int,
                         default=int(os.environ.get("FOURDOTS_ORPHAN_GRACE_SECONDS", "21600")))
+    parser.add_argument("--disk-min-free-mb", type=int,
+                        default=int(os.environ.get("FOURDOTS_DISK_MIN_FREE_MB", "1024")))
     parser.add_argument("--miss-burst", type=int,
                         default=int(os.environ.get("FOURDOTS_MISS_BURST", str(DEFAULT_MISS_BURST))))
     parser.add_argument("--miss-refill-per-min", type=float,
@@ -1193,7 +1214,8 @@ def main():
     store = Store(root, args.max_mb * 1024 * 1024, args.part_mb * 1024 * 1024,
                   ram_dir, ssd_dir, args.ram_min_mb * 1024 * 1024, ram_max,
                   args.ram_min_free_mb * 1024 * 1024, args.orphan_grace_seconds,
-                  args.miss_burst, args.miss_refill_per_min)
+                  args.miss_burst, args.miss_refill_per_min,
+                  args.disk_min_free_mb * 1024 * 1024)
 
     server = Server((args.host, args.port), Handler)
     server.store = store
