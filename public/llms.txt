@@ -10,6 +10,8 @@ Four digits are quick to share and also quick to guess, so 4dots suits things th
 
 - [4dots](https://4dots.app/): the app
 - [Send large files](https://4dots.app/send-large-files): the 1 GB limit and expiries
+- [Phone to PC](https://4dots.app/transfer-files-phone-to-pc): moving files between devices in the browser
+- [Self-destructing notes](https://4dots.app/self-destructing-notes): notes deleted after the first open
 - [Secure file sharing](https://4dots.app/secure-file-sharing): the encryption model and its limits
 - [How it works](https://4dots.app/how-it-works): codes, key derivation, storage tiers and deletion
 - [FAQ](https://4dots.app/faq): common questions answered

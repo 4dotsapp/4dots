@@ -1734,7 +1734,8 @@ footer a .i {
   flex-basis: 100%;
 }
 
-.faq p a {
+.faq p a,
+.about > p a {
   color: var(--text);
   text-underline-offset: 2px;
 }

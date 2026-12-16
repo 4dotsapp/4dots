@@ -7,18 +7,38 @@ the copy, the headings or the links.
 
 ## What is in place
 
-- `public/robots.txt` allows everything except `/api/`, `/admin` and `404.html`.
-- `public/sitemap.xml` lists the nine public URLs with real modification dates.
+- `public/robots.txt` allows everything except `/api/`. The admin and 404 pages
+  are deliberately not listed: a blocked page is never fetched, so its `noindex`
+  would never be read.
+- `public/sitemap.xml` lists the eleven public URLs with real modification dates.
 - Every page has a self-referencing canonical, a description, Open Graph and
   Twitter tags.
 - The homepage carries `WebSite`, `Organization`, `WebApplication` and
   `FAQPage` structured data. The guide pages add `BreadcrumbList`, `FAQPage`
   and, for the explainer, `HowTo`.
+- `/faq.html` and `/faq/` both redirect to `/faq`, so each page has one URL.
 - Unknown paths return a real `404` with `404.html` and an `X-Robots-Tag:
   noindex` header. Before this, every invented URL answered with the homepage
   and a `200`, which reads to a crawler as an unlimited supply of duplicates.
 - `/admin.html` and `/404.html` are `noindex`.
 - `public/llms.txt` describes the service for language-model crawlers.
+
+`python3 test_site_seo.py` checks all of this over HTTP. Run it after adding or
+renaming a page.
+
+## Guide pages
+
+Each guide answers one thing people search for, and says where 4dots is the
+wrong tool. Add a page only when it has its own question to answer; several
+pages that reword the same pitch compete with each other.
+
+| Page | Searches it is for |
+| --- | --- |
+| `/send-large-files` | send large files free, send 1 GB file |
+| `/transfer-files-phone-to-pc` | phone to PC without a cable, iPhone to Windows |
+| `/self-destructing-notes` | self-destructing note, burn after reading |
+| `/secure-file-sharing` | encrypted file sharing |
+| `/how-it-works`, `/faq` | questions about 4dots itself |
 
 ## Google Search Console
 
@@ -33,8 +53,10 @@ sitemap. Two ways to verify:
 After verification:
 
 1. Submit `https://4dots.app/sitemap.xml` under Sitemaps.
-2. Use URL Inspection on `/`, `/send-large-files`, `/secure-file-sharing`,
-   `/how-it-works` and `/faq`, and request indexing once for each.
+2. Use URL Inspection on `/`, `/send-large-files`,
+   `/transfer-files-phone-to-pc`, `/self-destructing-notes`,
+   `/secure-file-sharing`, `/how-it-works` and `/faq`, and request indexing
+   once for each.
 3. Watch Pages → Not indexed. A new site normally sits in "Discovered —
    currently not indexed" for a few days to a few weeks. That is normal, not a
    bug in the markup.
