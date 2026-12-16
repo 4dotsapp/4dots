@@ -30,6 +30,7 @@ Only the Python standard library is used.
 import argparse
 import base64
 import errno
+import gzip
 import hashlib
 import hmac
 import ipaddress
@@ -712,8 +713,10 @@ class Handler(BaseHTTPRequestHandler):
         return None
 
     ASSET_VERSION_RE = re.compile(
-        r'((?:src|href)="/(?:app\.js|styles\.css|config\.js))(?:\?[^"]*)?(")')
-    IMPORT_RE = re.compile(r'(\bfrom\s*[\'"])(\./[^"\'?]+\.js)([\'"])')
+        r'((?:src|href)="/(?:app\.js|crypto\.js|motion\.js|slider\.js|styles\.css|config\.js|'
+        r'theme\.js|site\.js|admin\.js|status\.js))(?:\?[^"]*)?(\x22)')
+    # Both `import ... from './x.js'` and the on-demand `import('./x.js')`.
+    IMPORT_RE = re.compile(r'(\bfrom\s*[\'"]|\bimport\s*\(\s*[\'"])(\./[^"\'?]+\.js)([\'])')
 
     def script_fingerprint(self, root: Path) -> str:
         """One version for the ES-module graph: any JS change bumps app.js.
@@ -800,7 +803,7 @@ class Handler(BaseHTTPRequestHandler):
             status = 404
         stat = target.stat()
         data = target.read_bytes()
-        if target.suffix == ".html" and target.name == "index.html":
+        if target.suffix == ".html":
             data = self.version_assets(data, target.parent)
         elif target.suffix == ".js":
             # A module must never be cached under a URL that outlives its
@@ -822,23 +825,51 @@ class Handler(BaseHTTPRequestHandler):
         etag = (f'"{hashlib.sha256(data).hexdigest()[:16]}"'
                 if target.suffix in (".html", ".js")
                 else f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"')
-        # Documents must revalidate on every load; assets may be reused for a
-        # few minutes but are revalidated after that, so a deploy is never stuck
-        # behind an edge cache for hours.
-        cache = ("no-cache, must-revalidate" if target.suffix == ".html"
-                 else "public, max-age=300, must-revalidate")
+        # Documents must revalidate on every load. Versioned assets (?v=) never
+        # change under their URL, so they can be cached for a year; that spares
+        # phones a round trip per asset on every revisit. Unversioned images get
+        # a day, everything else a few minutes with revalidation.
+        query = self.path.split("?", 1)[1] if "?" in self.path else ""
+        if target.suffix == ".html":
+            cache = "no-cache, must-revalidate"
+        elif "v=" in query:
+            cache = "public, max-age=31536000, immutable"
+        elif target.suffix in (".png", ".ico", ".svg", ".webp"):
+            cache = "public, max-age=86400"
+        else:
+            cache = "public, max-age=300, must-revalidate"
+        compressible = ctype.startswith("text/") or ctype in (
+            "application/json", "application/xml", "application/manifest+json",
+            "image/svg+xml",
+        )
         inm = self.headers.get("if-none-match", "")
         if status == 200 and (inm.strip() == "*" or etag in {item.strip() for item in inm.split(",")}):
             self.send_response(304)
             self.send_header("etag", etag)
             self.send_header("cache-control", cache)
+            if compressible:
+                self.send_header("vary", "accept-encoding")
             self.end_headers()
             return
+        payload = data
+        if (compressible and status == 200 and len(data) >= 512
+                and "gzip" in self.headers.get("accept-encoding", "").lower()):
+            key = (str(target), etag)
+            payload = self.server.gzip_cache.get(key)
+            if payload is None:
+                payload = gzip.compress(data, 6, mtime=0)
+                if len(self.server.gzip_cache) > 128:
+                    self.server.gzip_cache.clear()
+                self.server.gzip_cache[key] = payload
         self.send_response(status)
         self.send_header("content-type", ctype)
-        self.send_header("content-length", str(len(data)))
+        self.send_header("content-length", str(len(payload)))
         self.send_header("etag", etag)
         self.send_header("cache-control", cache)
+        if compressible:
+            self.send_header("vary", "accept-encoding")
+        if payload is not data:
+            self.send_header("content-encoding", "gzip")
         if status == 404:
             self.send_header("x-robots-tag", "noindex")
         self.send_header(
@@ -853,7 +884,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("permissions-policy", "camera=(), microphone=(), geolocation=()")
         self.end_headers()
         if self.command != "HEAD":
-            self.wfile.write(data)
+            self.wfile.write(payload)
 
     def serve_config_js(self) -> None:
         """Tiny script the frontend reads for the PBKDF2 cost. Kept out of the
@@ -1153,6 +1184,9 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    # Compressed bodies keyed by (path, etag): static text is requested often
+    # and gzipping it on every request would only burn CPU on a small host.
+    gzip_cache: dict = {}
 
 
 def sweeper(store: Store, stop: threading.Event, interval: int) -> None:
