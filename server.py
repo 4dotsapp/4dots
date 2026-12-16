@@ -760,7 +760,7 @@ class Handler(BaseHTTPRequestHandler):
         return None
 
     ASSET_VERSION_RE = re.compile(
-        r'((?:src|href)="/(?:app\.js|crypto\.js|motion\.js|slider\.js|styles\.css|config\.js|'
+        r'((?:src|href)="/(?:app\.js|crypto\.js|files\.js|motion\.js|slider\.js|styles\.css|config\.js|'
         r'theme\.js|site\.js|admin\.js|status\.js))(?:\?[^"]*)?(\x22)')
     # Both `import ... from './x.js'` and the on-demand `import('./x.js')`.
     IMPORT_RE = re.compile(r'(\bfrom\s*[\'"]|\bimport\s*\(\s*[\'"])(\./[^"\'?]+\.js)([\'])')

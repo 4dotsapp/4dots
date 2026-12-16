@@ -119,6 +119,7 @@
   <script defer src="/config.js"></script>
   <link rel="modulepreload" href="/app.js">
   <link rel="modulepreload" href="/crypto.js">
+  <link rel="modulepreload" href="/files.js">
   <link rel="modulepreload" href="/motion.js">
   <link rel="modulepreload" href="/slider.js">
   <script type="module" src="/app.js"></script>
@@ -373,6 +374,16 @@
       <div class="qr-tile" id="qr-tile"></div>
       <p class="qr-note">or enter <strong id="qr-digits"></strong> at <span id="qr-host"></span></p>
       <button type="button" class="btn btn-glass wide" data-close>Done</button>
+    </div>
+  </div>
+
+  <div class="viewer" id="viewer" hidden>
+    <div class="viewer-card" role="dialog" aria-modal="true" aria-labelledby="viewer-name">
+      <div class="viewer-head">
+        <span class="file-info"><strong class="file-name" id="viewer-name"></strong><span class="file-size" id="viewer-size"></span></span>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="viewer-body" id="viewer-body"></div>
     </div>
   </div>
 

@@ -8,6 +8,7 @@ Every value here is taken from the live code. The source files are the reference
 | --- | --- |
 | [`public/styles.css`](public/styles.css) | Tokens, glass, every component, responsive rules |
 | [`public/motion.js`](public/motion.js) | Tweens, speed-based motion blur, slot-machine reels, backdrop hold, lite mode |
+| [`public/files.js`](public/files.js) | Recognises files that arrive without a name, type or size |
 | [`public/slider.js`](public/slider.js) | The liquid pill for segmented controls (springs, drag, squash) |
 | [`public/lens.js`](public/lens.js) | Edge refraction for glass in Chromium |
 | [`public/app.js`](public/app.js) | View transitions, toast, pointer sheen, backdrop digits |

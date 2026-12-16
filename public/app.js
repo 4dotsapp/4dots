@@ -1,4 +1,5 @@
 import { bundle, unbundle, seal, unseal } from './crypto.js';
+import { describe, incomplete, rescue } from './files.js';
 import { ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
 import { liquidSlider } from './slider.js';
 
@@ -34,6 +35,7 @@ const pinMsg = $('#pin-msg');
 const openBtn = $('#open-btn');
 
 const state = {
+  reading: 0,
   tab: 'send',
   view: { send: 'compose', receive: 'enter' },
   files: [], // { id, file, url }
@@ -251,11 +253,13 @@ function refreshCompose() {
   const bytes = composeSize();
   const empty = !note.value.trim() && !state.files.length;
   const tooBig = bytes > state.maxBytes;
-  sendBtn.disabled = empty || tooBig || state.sending;
+  sendBtn.disabled = empty || tooBig || state.sending || state.reading > 0;
   syncBusy();
   composeHint.classList.toggle('warn', tooBig);
   composeHint.classList.toggle('idle', !tooBig && !state.files.length);
-  if (tooBig) {
+  if (state.reading) {
+    composeHint.textContent = 'Reading the file…';
+  } else if (tooBig) {
     composeHint.textContent = `That’s ${formatBytes(bytes)}. The limit is ${formatBytes(state.maxBytes)}.`;
   } else if (state.files.length) {
     composeHint.textContent = `${plural(state.files.length, 'file')} · ${formatBytes(bytes)} · encrypted before upload`;
@@ -264,7 +268,29 @@ function refreshCompose() {
   }
 }
 
-function addFiles(list) {
+function addFiles(list, hints = []) {
+  const ready = [];
+  [...list].forEach((file, i) => {
+    if (incomplete(file)) addIncomplete(file, hints[i]);
+    else ready.push(file);
+  });
+  addReady(ready);
+}
+
+/** A file with no size, type or proper name: read it first, then add it like any other. */
+async function addIncomplete(file, hint) {
+  state.reading++;
+  refreshCompose();
+  const whole = await rescue(file, hint).catch(() => null);
+  state.reading--;
+  if (whole) addReady([whole]);
+  else {
+    refreshCompose();
+    toast('That file arrived empty. Try again in a moment, or use Add files.', 'error');
+  }
+}
+
+function addReady(list) {
   for (const file of list) {
     const duplicate = state.files.some(({ file: f }) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
     if (duplicate) continue;
@@ -277,10 +303,7 @@ function addFiles(list) {
 
 function fileRow({ id, file, url }) {
   return h('li', { class: 'file', 'data-id': id },
-    url ? h('img', { class: 'thumb', src: url, alt: '' }) : h('span', { class: 'thumb' }, extension(file.name)),
-    h('span', { class: 'file-info' },
-      h('span', { class: 'file-name', title: file.name }, file.name),
-      h('span', { class: 'file-size' }, formatBytes(file.size))),
+    openFile({ name: file.name, type: file.type, blob: file }, url ? h('img', { class: 'thumb', src: url, alt: '' }) : null),
     h('button', { class: 'icon-btn', type: 'button', 'aria-label': `Remove ${file.name}`, onclick: () => removeFile(id) }, icon('x')),
   );
 }
@@ -767,6 +790,9 @@ async function receive(code) {
         setProgress('receive', { sub: `${pct}% · decrypting on your device as it arrives`, pct: bytes / total });
       });
       contents = await unbundle(plain);
+      // Drops can hold files whose type the sender's device did not know.
+      contents.files = await Promise.all(contents.files.map(async (file) => (
+        { ...file, ...await describe(file.name, file.type, file.blob) })));
     } catch (err) {
       if (err instanceof TypeError) throw new Error('The download was interrupted. Try again.');
       throw new Error('This drop couldn’t be decrypted.');
@@ -866,10 +892,7 @@ function renderResult({ text, files }, { burn = false, expiresAt = 0 } = {}) {
   if (others.length) {
     blocks.push(h('section', { class: 'block' },
       h('ul', { class: 'files' }, others.map((file) => h('li', { class: 'file' },
-        h('span', { class: 'thumb' }, extension(file.name)),
-        h('span', { class: 'file-info' },
-          h('span', { class: 'file-name', title: file.name }, file.name),
-          h('span', { class: 'file-size' }, formatBytes(file.size))),
+        openFile(file),
         downloadLink(file, 'icon-btn'))))));
   }
   if (!blocks.length) blocks.push(h('section', { class: 'block' }, h('p', { class: 'message' }, 'This drop is empty.')));
@@ -918,7 +941,9 @@ async function revealImage({ figure, file, single }) {
   figure.classList.remove('pending');
   figure.classList.add('revealed');
   figure.querySelector('.shot-shimmer')?.remove();
-  figure.prepend(img);
+  figure.prepend(h('button', {
+    class: 'shot-open', type: 'button', 'aria-label': `View ${file.name}`, onclick: () => showFile(file),
+  }, img));
   void img.offsetWidth;  // commit the starting scale so the lift is animated
   img.style.scale = '';
   if (single) requestAnimationFrame(() => { figure.style.aspectRatio = ''; });
@@ -1001,6 +1026,94 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') hideQr();
 });
 
+/* ───────────── file viewer ───────────── */
+
+const viewer = $('#viewer');
+const viewerBody = $('#viewer-body');
+const TEXT_PREVIEW_BYTES = 256 * 1024;
+let viewerOpener = null;
+let viewerUrl = '';
+let viewerRun = 0;
+
+/** The clickable part of a file row: thumbnail, name and size. */
+function openFile(file, thumb = null) {
+  return h('button', { class: 'file-open', type: 'button', 'aria-label': `View ${file.name}`, onclick: () => showFile(file) },
+    thumb ?? h('span', { class: 'thumb' }, extension(file.name)),
+    h('span', { class: 'file-info' },
+      h('span', { class: 'file-name', title: file.name }, file.name),
+      h('span', { class: 'file-size' }, formatBytes(file.blob.size))));
+}
+
+/** The start of a file as text, or null if it is not a text file. */
+async function readText(blob) {
+  const bytes = new Uint8Array(await blob.slice(0, TEXT_PREVIEW_BYTES).arrayBuffer());
+  if (bytes.includes(0)) return null;
+  try {
+    // "stream" forgives a character cut in half at the end of the preview.
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: blob.size > bytes.length });
+  } catch {
+    return null;
+  }
+}
+
+async function viewFile({ name, type, blob }) {
+  const note = (text) => h('p', { class: 'viewer-note' }, text);
+  if (PREVIEWABLE.has(type) || PLAYABLE.has(type)) {
+    // Shown through elements that never run scripts, so an SVG is only a picture.
+    viewerUrl = URL.createObjectURL(new Blob([blob], { type }));
+    if (PREVIEWABLE.has(type)) return [h('img', { src: viewerUrl, alt: name })];
+    const video = type.startsWith('video/');
+    return [h(video ? 'video' : 'audio', { src: viewerUrl, controls: true, playsinline: video || null, autoplay: true })];
+  }
+  if (!blob.size) return [note('This file is empty.')];
+  const text = await readText(blob);
+  if (text === null) return [note('There is no preview for this kind of file.')];
+  return [
+    h('pre', { tabindex: '0' }, text),
+    blob.size > TEXT_PREVIEW_BYTES && note(`Showing the first ${formatBytes(TEXT_PREVIEW_BYTES)}.`),
+  ].filter(Boolean);
+}
+
+async function showFile(file) {
+  const run = ++viewerRun;
+  viewerOpener = document.activeElement;
+  $('#viewer-name').textContent = file.name;
+  $('#viewer-size').textContent = formatBytes(file.blob.size);
+  viewerBody.replaceChildren();
+  viewer.classList.remove('closing');
+  viewer.hidden = false;
+  // The back button closes the viewer instead of leaving the page and the drop.
+  if (!history.state?.viewer) history.pushState({ viewer: true }, '');
+  $('[data-close]', viewer).focus({ preventScroll: true });
+  const content = await viewFile(file).catch(() => [h('p', { class: 'viewer-note' }, 'This file could not be shown.')]);
+  if (run === viewerRun && !viewer.hidden) viewerBody.replaceChildren(...content);
+}
+
+function closeViewer() {
+  if (viewer.hidden || viewer.classList.contains('closing')) return;
+  const run = ++viewerRun;
+  if (history.state?.viewer) history.back();
+  for (const media of $$('video, audio', viewerBody)) media.pause();
+  viewer.classList.add('closing');
+  setTimeout(() => {
+    if (run !== viewerRun) return;
+    viewer.hidden = true;
+    viewer.classList.remove('closing');
+    viewerBody.replaceChildren();
+    if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+    viewerUrl = '';
+    viewerOpener?.focus({ preventScroll: true });
+  }, 160);
+}
+
+addEventListener('popstate', closeViewer);
+viewer.addEventListener('click', (event) => {
+  if (event.target === viewer || event.target.closest('[data-close]')) closeViewer();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeViewer();
+});
+
 /* ───────────── drag, drop, paste, keys ───────────── */
 
 const overlay = $('#drag-overlay');
@@ -1027,9 +1140,15 @@ window.addEventListener('drop', (event) => {
   dragDepth = 0;
   overlay.hidden = true;
   if (state.sending) return;
+  closeViewer();
+  // The drag data is only readable during this event. The item list knows a type
+  // even for files that do not (pictures dragged between apps on a phone).
+  const { items, files } = event.dataTransfer;
+  const hints = [...(items ?? [])].filter((item) => item.kind === 'file').map((item) => item.type);
+  const dropped = [...files];
   setTab('send');
   if (state.view.send !== 'compose') newDrop();
-  addFiles(event.dataTransfer.files);
+  addFiles(dropped, hints.length === dropped.length ? hints : []);
 });
 
 document.addEventListener('paste', (event) => {
