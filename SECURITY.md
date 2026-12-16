@@ -5,9 +5,9 @@ way keys are derived matter. Thank you for looking.
 
 ## Reporting a vulnerability
 
-Please **don't open a public issue**. Report it privately with GitHub's
-[**Report a vulnerability**](https://github.com/4dotsapp/4dots/security/advisories/new)
-button on the Security tab, and include steps to reproduce if you can.
+Please **don't open a public issue**. Email
+[security@inpriv.xyz](mailto:security@inpriv.xyz) instead, and include steps to
+reproduce if you can.
 
 You'll get a reply as soon as possible, and a fix will ship to
 [4dots.app](https://4dots.app) before the details are made public.
