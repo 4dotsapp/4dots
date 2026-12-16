@@ -1,8 +1,6 @@
 import { bundle, unbundle, seal, unseal } from './crypto.js';
 import { ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
-import { lens } from './lens.js';
 import { liquidSlider } from './slider.js';
-import { qrSvg } from './qr.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TABS = ['send', 'receive'];
@@ -241,11 +239,18 @@ function composeSize() {
   return new TextEncoder().encode(note.value).length + state.files.reduce((sum, entry) => sum + entry.file.size, 0);
 }
 
+// Tells the shared page script (theme.js) to hold the moving backdrop while
+// encryption, upload or download has the CPU and GPU busy.
+function syncBusy() {
+  document.documentElement.classList.toggle('is-busy', Boolean(state.sending || state.receiving));
+}
+
 function refreshCompose() {
   const bytes = composeSize();
   const empty = !note.value.trim() && !state.files.length;
   const tooBig = bytes > state.maxBytes;
   sendBtn.disabled = empty || tooBig || state.sending;
+  syncBusy();
   composeHint.classList.toggle('warn', tooBig);
   composeHint.classList.toggle('idle', !tooBig && !state.files.length);
   if (tooBig) {
@@ -484,14 +489,6 @@ function buildReels() {
   }
 }
 
-/** Fills the backdrop with oversized random codes; each row repeats once so it can loop seamlessly. */
-function buildTicker() {
-  for (const track of $$('.ticker .track')) {
-    const codes = Array.from({ length: 6 }, () => String(Math.floor(Math.random() * 10_000)).padStart(4, '0')).join(' ');
-    track.replaceChildren(h('span', {}, codes), h('span', {}, codes));
-  }
-}
-
 function showDone() {
   const { code, burn } = state.drop;
   $('#send-burn').hidden = !burn;
@@ -571,6 +568,7 @@ function setPin(digits) {
 
 function refreshPin() {
   openBtn.disabled = pinValue().length !== 4 || state.receiving;
+  syncBusy();
 }
 
 function focusPin() {
@@ -876,8 +874,18 @@ card.addEventListener('click', (event) => {
 const qrOverlay = $('#qr-overlay');
 let qrOpener = null;
 
+// The QR encoder is only needed after a drop is sent, so it is fetched then.
+let qrLoader = null;
+const loadQr = () => (qrLoader ??= import('./qr.js').then((module) => module.qrSvg));
+
 function showQr(code, link) {
-  $('#qr-tile').replaceChildren(qrSvg(link, `QR code for ${link}`));
+  const tile = $('#qr-tile');
+  tile.replaceChildren();
+  loadQr()
+    .then((qrSvg) => {
+      if (!qrOverlay.hidden) tile.replaceChildren(qrSvg(link, `QR code for ${link}`));
+    })
+    .catch(() => toast('The QR code could not be loaded.', 'error'));
   $('#qr-digits').textContent = code;
   $('#qr-host').textContent = location.host;
   qrOpener = document.activeElement;
@@ -981,28 +989,6 @@ function toast(message, tone = 'ok') {
   }, tone === 'error' ? 4500 : 2200);
 }
 
-/* ───────────── light that follows the pointer ───────────── */
-
-const sheenTargets = [card, seg, $('.how'), $('.badge')];
-let pointer = null;
-let pointerFrame = 0;
-
-window.addEventListener('pointermove', (event) => {
-  if (event.pointerType !== 'mouse') return;
-  pointer = event;
-  pointerFrame ||= requestAnimationFrame(() => {
-    pointerFrame = 0;
-    const { clientX: x, clientY: y } = pointer;
-    for (const el of sheenTargets) {
-      const rect = el.getBoundingClientRect();
-      const near = x > rect.left - 60 && x < rect.right + 60 && y > rect.top - 60 && y < rect.bottom + 60;
-      el.style.setProperty('--mx', `${x - rect.left}px`);
-      el.style.setProperty('--my', `${y - rect.top}px`);
-      el.style.setProperty('--sheen', near ? '1' : '0');
-    }
-  });
-}, { passive: true });
-
 /* ───────────── shared to the app ───────────── */
 
 // Installed as an app, 4dots is a share target. The service worker (sw.js) parks
@@ -1033,10 +1019,33 @@ async function takeShared() {
 
 /* ───────────── start ───────────── */
 
+// The SVG lens only exists in Chromium and is never needed for first paint:
+// load it once the page is idle, and not at all where it cannot run.
+function startLens() {
+  const root = document.documentElement;
+  const chromium = navigator.userAgentData?.brands?.some((brand) => brand.brand === 'Chromium')
+    && CSS.supports('backdrop-filter', 'url(#x)');
+  // Gecko has no SVG filters in backdrop-filter; lens.js bends a copy of the
+  // backdrop through -moz-element() there instead.
+  const gecko = CSS.supports('background-image', '-moz-element(#x)')
+    && document.getElementById('backdrop');
+  if (root.classList.contains('lite') || !(chromium || gecko)
+      || matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
+  const whenIdle = (fn) => (window.requestIdleCallback
+    ? window.requestIdleCallback(fn, { timeout: 1500 })
+    : setTimeout(fn, 200));
+  whenIdle(() => {
+    import('./lens.js')
+      .then(({ lens }) => {
+        if (root.classList.contains('lite')) return;
+        document.querySelectorAll('.glass').forEach((el) => lens(el));
+      })
+      .catch(() => {});
+  });
+}
+
 buildReels();
-buildTicker();
-lens(seg);
-lens($('.badge'), { bezel: 10, scale: 20 });
+startLens();
 if (navigator.share) $('[data-action="share"]').hidden = false;
 refreshCompose();
 navigator.serviceWorker?.register('/sw.js').catch(() => {});

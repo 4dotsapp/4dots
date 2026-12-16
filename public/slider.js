@@ -2,7 +2,7 @@
 // press makes it swell, a drag pulls it along under the finger (stretching with
 // speed and resisting past the ends), and a release lets it settle on the
 // nearest option with a little overshoot. Taps and keys keep working as before.
-import { holdBackdrop, motionBlur, prefersReducedMotion } from './motion.js';
+import { motionBlur, prefersReducedMotion } from './motion.js';
 
 const DRAG_THRESHOLD = 4;
 const SWELL = 1.1;
@@ -47,7 +47,6 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
   let frame = 0;
   let last = 0;
   let blur = null;
-  let releaseBackdrop = null;
   let press = null;
   let swallowClicksUntil = 0;
   let box = { width: 0, height: 0, pill: 0 };
@@ -109,12 +108,11 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
     for (let i = 0; i < steps; i++) for (const spring of springs) spring.step(STEP);
     render();
     blur.track(x.value);
-    if (!press && springs.every((spring) => spring.settled)) {
+    if (springs.every((spring) => spring.settled)) {
       for (const spring of springs) spring.snap();
       render();
       blur.release();
       blur = null;
-      releaseBackdrop();
       frame = 0;
       return;
     }
@@ -128,8 +126,7 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
       return;
     }
     if (frame) return;
-    blur = motionBlur(thumb, 'x', { strength: 0.35, max: 6 });
-    releaseBackdrop = holdBackdrop();
+    if (!blur) blur = motionBlur(thumb, 'x', { strength: 0.35, max: 6 });
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }

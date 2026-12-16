@@ -1,4 +1,4 @@
-/* ───────────── tokens ───────────── */
+/* ───────────── tokens (Inpriv design system: ink, paper and liquid glass) ───────────── */
 :root {
   color-scheme: dark;
   interpolate-size: allow-keywords;
@@ -6,33 +6,35 @@
   --bg: #0c0c0b;
   --text: #f2f1ed;
   --text-2: rgb(242 241 237 / 0.62);
-  --text-3: rgb(242 241 237 / 0.4);
+  --text-3: rgb(242 241 237 / 0.40);
   --fill: rgb(255 255 255 / 0.05);
   --fill-2: rgb(255 255 255 / 0.09);
   --fill-3: rgb(255 255 255 / 0.16);
   --hairline: rgb(255 255 255 / 0.08);
-  --dash: rgb(255 255 255 / 0.16);
   --rim: rgb(255 255 255 / 0.45);
   --spec: rgb(255 255 255 / 0.26);
-  --well: rgb(0 0 0 / 0.3);
   --glass-tint: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035));
   --shadow-lg: 0 40px 80px -36px rgb(0 0 0 / 0.85), 0 12px 30px -16px rgb(0 0 0 / 0.6);
   --shadow-sm: 0 8px 20px -12px rgb(0 0 0 / 0.7);
-
-  /* One accent, used sparingly. Everything else is ink and paper. */
   --accent: #ff6a2b;
   --solid: #f2f1ed;
   --ink: #0c0c0b;
   --focus: rgb(242 241 237 / 0.55);
-  --focus-glow: rgb(242 241 237 / 0.09);
   --danger: #ff5f57;
-  --danger-glow: rgb(255 95 87 / 0.14);
-  --warn: #ffb020;
-  --ticker: rgb(255 255 255 / 0.035);
+  --ticker-clear: rgb(255 255 255 / 0.10);
+
+  /* Derived tokens — always composed from the palette above. */
+  --well: color-mix(in srgb, var(--bg) 55%, transparent);
+  --dash: color-mix(in srgb, var(--text) 22%, transparent);
+  --focus-glow: color-mix(in srgb, var(--focus) 18%, transparent);
+  --danger-glow: color-mix(in srgb, var(--danger) 16%, transparent);
+  --warn: var(--accent);
+  --knob: #f2f1ed;
 
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
   --font-num: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -40,20 +42,18 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme="dark"]) {
     color-scheme: light;
     --bg: #ebe9e4;
     --text: #141412;
     --text-2: rgb(20 20 18 / 0.62);
     --text-3: rgb(20 20 18 / 0.42);
-    --fill: rgb(255 255 255 / 0.4);
-    --fill-2: rgb(255 255 255 / 0.6);
+    --fill: rgb(255 255 255 / 0.40);
+    --fill-2: rgb(255 255 255 / 0.60);
     --fill-3: rgb(255 255 255 / 0.92);
     --hairline: rgb(20 20 18 / 0.08);
-    --dash: rgb(20 20 18 / 0.2);
     --rim: rgb(255 255 255 / 0.95);
-    --spec: rgb(255 255 255 / 0.9);
-    --well: rgb(255 255 255 / 0.4);
+    --spec: rgb(255 255 255 / 0.90);
     --glass-tint: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.38));
     --shadow-lg: 0 40px 80px -40px rgb(30 25 15 / 0.3), 0 12px 30px -18px rgb(30 25 15 / 0.22);
     --shadow-sm: 0 8px 20px -12px rgb(30 25 15 / 0.3);
@@ -61,12 +61,34 @@
     --solid: #141412;
     --ink: #f7f6f2;
     --focus: rgb(20 20 18 / 0.5);
-    --focus-glow: rgb(20 20 18 / 0.07);
     --danger: #d63a32;
-    --danger-glow: rgb(214 58 50 / 0.12);
-    --warn: #b7791f;
-    --ticker: rgb(20 20 18 / 0.045);
+    --ticker-clear: rgb(20 20 18 / 0.11);
+    --knob: #f7f6f2;
   }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ebe9e4;
+  --text: #141412;
+  --text-2: rgb(20 20 18 / 0.62);
+  --text-3: rgb(20 20 18 / 0.42);
+  --fill: rgb(255 255 255 / 0.40);
+  --fill-2: rgb(255 255 255 / 0.60);
+  --fill-3: rgb(255 255 255 / 0.92);
+  --hairline: rgb(20 20 18 / 0.08);
+  --rim: rgb(255 255 255 / 0.95);
+  --spec: rgb(255 255 255 / 0.90);
+  --glass-tint: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.38));
+  --shadow-lg: 0 40px 80px -40px rgb(30 25 15 / 0.3), 0 12px 30px -18px rgb(30 25 15 / 0.22);
+  --shadow-sm: 0 8px 20px -12px rgb(30 25 15 / 0.3);
+  --accent: #e4511b;
+  --solid: #141412;
+  --ink: #f7f6f2;
+  --focus: rgb(20 20 18 / 0.5);
+  --danger: #d63a32;
+  --ticker-clear: rgb(20 20 18 / 0.11);
+  --knob: #f7f6f2;
 }
 
 /* ───────────── base ───────────── */
@@ -87,7 +109,7 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 var(--font);
+  font: 400 15px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -158,6 +180,7 @@ h2 {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+  vertical-align: middle;
 }
 
 /* ───────────── backdrop: oversized codes drifting behind the glass ───────────── */
@@ -174,9 +197,12 @@ h2 {
   inset: 0;
   display: grid;
   align-content: space-evenly;
-  color: var(--ticker);
+  color: var(--ticker-clear);
   font: 800 clamp(150px, 34vh, 380px)/0.82 var(--font-display);
-  letter-spacing: -0.05em;
+  /* 800 at 300px+ collides glyphs with negative tracking on system fonts;
+     a hair of positive tracking keeps every pair apart at any size. */
+  letter-spacing: 0.015em;
+  word-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   user-select: none;
@@ -185,31 +211,86 @@ h2 {
 .track {
   display: flex;
   width: max-content;
-  animation: ticker 150s linear infinite;
+  animation: ticker 150s steps(4500) infinite;
   will-change: transform;
 }
 
 .track:nth-child(2) {
   animation-duration: 190s;
   animation-direction: reverse;
+  animation-timing-function: steps(5700);
 }
 
 .track span {
   padding-right: 0.3em;
 }
 
-.hold-backdrop .track {
-  animation-play-state: paused;
+/* theme.js drives the drift (see startTicker): fewer updates a second than
+   the display refresh, and it can pause while typing or during a transfer. */
+.ticker-js .track {
+  animation: none;
 }
 
 .lite .track {
   animation: none;
+  will-change: auto;
 }
 
-.lite .seg,
-.lite .badge {
-  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
-  backdrop-filter: blur(18px) saturate(140%) !important;
+.vt-run .track {
+  animation-play-state: paused;
+}
+
+.lite .glass,
+.lite .glass.flat,
+.lite .glass.animating {
+  background: color-mix(in srgb, var(--bg) 86%, var(--text) 7%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm);
+}
+
+.lite .glass::after {
+  display: none;
+}
+
+/* A row that is resizing (an accordion opening or closing) swaps the lens for
+   the cheap blur: the SVG filter would otherwise be re-rendered on every frame
+   of the height animation. */
+.glass.animating {
+  -webkit-backdrop-filter: blur(2px) saturate(160%) !important;
+  backdrop-filter: blur(2px) saturate(160%) !important;
+}
+
+/* Lean devices: no backdrop filter at all on anything that moves or covers the
+   screen. The surfaces stay legible as a nearly opaque tint of the page. */
+.lean .glass.flat,
+.lean .glass.animating {
+  background: color-mix(in srgb, var(--bg) 90%, var(--text) 6%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.lean .glass::after {
+  display: none;
+}
+
+/* Users who ask the OS for less transparency get solid surfaces: the layered
+   backdrop filters are the most expensive thing on the page, and this is the
+   one case where the design bends without breaking. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass.animating,
+  .glass.flat,
+  .hbtn.glass,
+  .seg {
+    background: color-mix(in srgb, var(--bg) 90%, var(--text) 5%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .glass::after {
+    display: none;
+  }
 }
 
 @keyframes ticker {
@@ -227,16 +308,18 @@ h2 {
 .glass {
   position: relative;
   isolation: isolate;
-  background: var(--glass-tint);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  background: rgb(255 255 255 / 0.03);
+  -webkit-backdrop-filter: blur(2px) saturate(160%);
+  backdrop-filter: blur(2px) saturate(160%);
   box-shadow:
-    inset 0 1px 0.5px var(--spec),
-    inset 0 -1px 0.5px rgb(255 255 255 / 0.06),
-    var(--shadow-lg);
+    0 0 0 0.5px rgb(0 0 0 / 0.45),
+    inset 1.5px 2px 1px -1px var(--spec),
+    inset -1.5px -2px 1px -1px var(--spec),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--spec) 45%, transparent),
+    inset 0 0 26px -6px color-mix(in srgb, var(--spec) 35%, transparent),
+    var(--shadow-sm);
 }
 
-/* Rim light: bright where light enters (top-left) and leaves (bottom-right). */
 .glass::before {
   content: "";
   position: absolute;
@@ -256,7 +339,6 @@ h2 {
   mask-composite: exclude;
 }
 
-/* Sheen that follows the pointer across the surface. */
 .glass::after {
   content: "";
   position: absolute;
@@ -267,6 +349,80 @@ h2 {
   background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / 0.07), transparent 60%);
   opacity: var(--sheen, 0);
   transition: opacity 0.6s;
+}
+
+/* Firefox (Gecko) has no SVG filters in backdrop-filter. The same lens map
+   is applied instead to a live copy of the fixed backdrop layer (-moz-element),
+   painted inside the surface. The surface itself turns opaque so the un-bent
+   backdrop cannot show through twice. */
+@supports (background-image: -moz-element(#x)) {
+  /* -moz-element() paints only the referenced element; give the backdrop the
+     page colour so the copy is opaque like Chromium's snapshot. */
+  html.lens-moz .backdrop {
+    background: var(--bg);
+  }
+
+  html.lens-moz .glass {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    /* Displacement can pull opaque pixels into the rounded corners; clip the
+       filtered copy to the surface shape again. */
+    overflow: clip;
+  }
+
+  /* The lens copy replaces the see-through backdrop. The glass tint rides on
+     top of it as a second layer so buttons and cards keep their fill. */
+  html.lens-moz .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 1;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)) fixed no-repeat 0 0,
+      -moz-element(#backdrop) fixed no-repeat 0 0;
+    filter: var(--lens, none);
+  }
+
+  /* While a row resizes, use the light blur fallback over the real backdrop
+     rather than re-filtering the lens copy on every animation frame. */
+  html.lens-moz .glass.animating {
+    background: rgb(255 255 255 / 0.03);
+  }
+
+  html.lens-moz .glass.animating::after {
+    display: none;
+  }
+
+  /* A tall surface that opted out of the lens stays a plain clear pane. */
+  html.lens-moz .glass.flat {
+    background: rgb(255 255 255 / 0.03);
+    -webkit-backdrop-filter: blur(2px) saturate(160%);
+    backdrop-filter: blur(2px) saturate(160%);
+  }
+
+  html.lens-moz .glass.flat::after {
+    display: none;
+  }
+
+  html.lens-moz .lean .glass.flat,
+  html.lens-moz .lean .glass.animating {
+    background: color-mix(in srgb, var(--bg) 90%, var(--text) 6%);
+  }
+}
+
+/* Homepage: keep the app high on the first screen. */
+.home .hero {
+  padding-top: 12px;
+  gap: 8px;
+}
+
+.home .hero h1 {
+  font-size: clamp(24px, 6.4vw, 42px);
 }
 
 /* ───────────── layout ───────────── */
@@ -283,7 +439,14 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .brand {
@@ -292,13 +455,18 @@ h2 {
   gap: 9px;
   color: var(--text);
   text-decoration: none;
-  font: 680 19px/1 var(--font-display);
+  font: 680 22px/1 var(--font-display);
   letter-spacing: -0.03em;
 }
 
+.brand .logo {
+  transform: translateY(0.11em);
+}
+
 .logo {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
+  flex: none;
   fill: currentColor;
 }
 
@@ -306,63 +474,85 @@ h2 {
   fill: var(--accent);
 }
 
-.badge {
+.hbtn {
+  height: 40px;
+  min-width: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--text);
+  font: 600 12.5px/1 var(--font);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.3s var(--spring), color 0.2s;
+}
+
+.hbtn:active {
+  transform: scale(0.88);
+}
+
+.hbtn.round {
+  width: 40px;
+  padding: 0;
+}
+
+.hbtn .i {
+  width: 20px;
+  height: 20px;
+}
+
+.hbtn.badge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  color: var(--text-2);
-  font-size: 12.5px;
-  font-weight: 560;
-  white-space: nowrap;
-  text-decoration: none;
-  box-shadow: inset 0 1px 0.5px var(--spec), var(--shadow-sm);
-  transition: color 0.2s, transform 0.3s var(--spring);
+  padding: 0 14px;
 }
 
-a.badge:hover {
-  color: var(--text);
+.hbtn.badge .i {
+  width: 18px;
+  height: 18px;
 }
 
-a.badge:active {
-  transform: scale(0.96);
-}
-
-.badge .i {
-  width: 15px;
-  height: 15px;
-  color: var(--text-3);
-  transition: color 0.2s;
-}
-
-a.badge:hover .i {
-  color: var(--text);
-}
-
-/* Filled icons, like the GitHub mark, instead of the usual outlines. */
 .i.solid {
   fill: currentColor;
   stroke: none;
 }
 
+/* ───────────── hero ───────────── */
 .hero {
-  margin-top: -3px;
-  padding: 0 2px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 2px 4px;
+}
+
+.hero .eyebrow {
+  margin: 0;
 }
 
 .hero h1 {
   margin: 0;
   font: 660 clamp(30px, 7vw, 42px)/1.08 var(--font-display);
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .hero h1 span {
   color: var(--text-3);
 }
 
-/* Entrance: everything settles in from a soft blur. Fill backwards only: a
+.hero .lede {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  max-width: 32em;
+  text-wrap: pretty;
+}
+
+/* Entrance: everything settles in from a soft lift. Fill backwards only: a
    lingering filter animation would make the element a backdrop root and stop
    any glass inside it from seeing the page behind. */
 .reveal {
@@ -373,12 +563,12 @@ a.badge:hover .i {
 .d2 { animation-delay: 80ms; }
 .d3 { animation-delay: 120ms; }
 .d4 { animation-delay: 160ms; }
+.d5 { animation-delay: 200ms; }
 
 @keyframes rise {
   from {
     opacity: 0;
     transform: translateY(10px);
-    filter: blur(8px);
   }
 }
 
@@ -391,7 +581,6 @@ a.badge:hover .i {
   width: min(100%, 280px);
   padding: 4px;
   border-radius: 999px;
-  box-shadow: inset 0 1px 0.5px var(--spec), var(--shadow-sm);
 }
 
 .seg button {
@@ -503,7 +692,7 @@ a.badge:hover .i {
 }
 
 /* ───────────── compose ───────────── */
-.note {
+.compose-note {
   display: block;
   width: 100%;
   min-height: 128px;
@@ -521,11 +710,11 @@ a.badge:hover .i {
   transition: box-shadow 0.25s var(--out);
 }
 
-.note::placeholder {
+.compose-note::placeholder {
   color: var(--text-3);
 }
 
-.note:focus {
+.compose-note:focus {
   box-shadow: inset 0 0 0 1.5px var(--focus), 0 0 0 4px var(--focus-glow);
 }
 
@@ -624,7 +813,7 @@ a.badge:hover .i {
   background: var(--fill-2);
   box-shadow: inset 0 0 0 1px var(--hairline);
   color: var(--text-2);
-  font: 700 10px/1 var(--font);
+  font: 680 10px/1 var(--font);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   object-fit: cover;
@@ -790,7 +979,7 @@ label.option {
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--knob);
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.3), inset 0 -1px 2px rgb(0 0 0 / 0.08);
   transition: transform 0.4s var(--spring), width 0.2s var(--out);
 }
@@ -921,43 +1110,76 @@ label.option {
   text-transform: none;
 }
 
-/* ───────────── progress ───────────── */
+/* ───────────── loading state ───────────── */
+/* The card itself is the glass loading panel; the content inside stays flat so
+   glass never stacks on glass. One card carries every step of a wait. */
+#card:has(.view.active .progress) {
+  padding: 24px 18px 20px;
+  border-radius: 24px;
+}
+
 .progress {
   display: grid;
   justify-items: center;
-  padding: 40px 6px 30px;
+  padding: 6px 0 2px;
   text-align: center;
 }
 
-.loader {
-  width: 44px;
-  height: 44px;
-  margin-bottom: 22px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 25%, var(--text) 100%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
-  animation: spin 0.8s linear infinite;
+/* 4dots' own mark, alive: the four dots ripple clockwise, the bottom-right
+   dot keeping the brand accent. */
+.dot-loader {
+  display: grid;
+  grid-template-columns: repeat(2, 20px);
+  gap: 11px;
+  margin-bottom: 20px;
 }
 
-@keyframes spin { to { transform: rotate(1turn); } }
+.dot-loader span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  animation: dot-ripple 1.35s var(--out) infinite;
+}
+
+.dot-loader span.hot {
+  background: var(--accent);
+}
+
+.dot-loader span:nth-child(1) { animation-delay: 0s; }
+.dot-loader span:nth-child(2) { animation-delay: 0.12s; }
+.dot-loader span:nth-child(4) { animation-delay: 0.24s; }
+.dot-loader span:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes dot-ripple {
+  0%, 62%, 100% {
+    transform: scale(0.72);
+    opacity: 0.36;
+  }
+  28% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
 
 .progress-title {
   margin: 0;
-  font: 620 18px/1.3 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 600 15px/1.3 var(--font-display);
+  letter-spacing: -0.015em;
 }
 
 .progress-sub {
-  margin: 6px 0 20px;
+  margin: 4px 0 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 
 .bar {
-  width: min(100%, 280px);
+  width: 100%;
   height: 4px;
+  margin-top: 16px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--fill-2);
@@ -1390,118 +1612,141 @@ label.option {
   box-shadow: none;
 }
 
-/* ───────────── footer ───────────── */
-.foot {
-  display: grid;
-  gap: 14px;
-  margin-top: 4px;
+/* ───────────── FAQ rows and footer ───────────── */
+.faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.how {
-  border-radius: 22px;
-  box-shadow: inset 0 1px 0.5px var(--spec), var(--shadow-sm);
+.faq h2 {
+  margin: 6px 2px 4px;
+  font: 660 20px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
 }
 
-.how summary {
+.faq details {
+  border-radius: 20px;
+  overflow: clip;
+}
+
+.faq summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
-  border-radius: 22px;
-  font-size: 14.5px;
-  font-weight: 600;
-  list-style: none;
+  gap: 12px;
+  padding: 14px 16px;
   cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.how summary::-webkit-details-marker {
+.faq summary::-webkit-details-marker {
   display: none;
 }
 
-.how summary .i {
-  color: var(--text-2);
-  transition: transform 0.35s var(--spring);
+.faq summary .i {
+  color: var(--text-3);
+  transform: rotate(90deg);
+  transition: transform 0.42s var(--spring);
 }
 
-.how[open] summary .i {
-  transform: rotate(180deg);
+.faq details[open] summary .i {
+  transform: rotate(-90deg);
 }
 
-.how::details-content {
-  block-size: 0;
+.faq details[open].closing summary .i {
+  transform: rotate(90deg);
+}
+
+.faq-a {
   overflow: hidden;
-  transition: block-size 0.35s var(--out), content-visibility 0.35s allow-discrete;
 }
 
-.how[open]::details-content {
-  block-size: auto;
-}
-
-.how-body {
-  padding: 0 20px 20px;
+.faq p {
+  margin: 0;
+  padding: 0 16px 16px;
   color: var(--text-2);
   font-size: 14px;
 }
 
-.how ol {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
+footer.foot {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  padding: 8px 2px 0;
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 
-.how li {
-  display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 12px;
-  counter-increment: step;
+.foot .copyright {
+  padding: 0 2px;
 }
 
-.how li::before {
-  content: counter(step);
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 auto;
+}
+
+.foot a,
+footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--text-2);
+  text-decoration: none;
+  font-weight: 550;
+  transition: background 0.2s, color 0.2s;
+}
+
+.foot a:hover,
+footer a:hover {
   background: var(--fill-2);
-  box-shadow: inset 0 0 0 1px var(--hairline);
   color: var(--text);
-  font: 650 12px/1 var(--font-num);
 }
 
-.how strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.caveat {
-  margin: 16px 0 0;
-  padding: 12px 14px;
-  border-left: 2px solid var(--accent);
-  border-radius: 4px 14px 14px 4px;
-  background: var(--fill);
-  font-size: 13px;
+.foot a .i,
+footer a .i {
+  width: 16px;
+  height: 16px;
 }
 
 .fine {
   margin: 0;
   color: var(--text-3);
   font-size: 12.5px;
-  text-align: center;
 }
 
-.fine a {
-  color: inherit;
+.foot .foot-note {
+  flex-basis: 100%;
+}
+
+.faq p a {
+  color: var(--text);
   text-underline-offset: 2px;
+}
+
+.faq-more {
+  margin: 6px 0 0;
 }
 
 /* ───────────── privacy and terms ───────────── */
 .doc {
-  padding: 26px 24px 24px;
-  border-radius: 28px;
+  padding: 22px;
+  border-radius: 32px;
   color: var(--text-2);
   font-size: 15px;
   line-height: 1.6;
@@ -1510,8 +1755,8 @@ label.option {
 .doc h2 {
   margin: 28px 0 8px;
   color: var(--text);
-  font: 650 17px/1.3 var(--font-display);
-  letter-spacing: -0.01em;
+  font: 660 20px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .doc h2:first-child {
@@ -1551,12 +1796,6 @@ label.option {
   font-size: 13px;
 }
 
-.legal {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-}
-
 .admin {
   display: grid;
   gap: 16px;
@@ -1575,7 +1814,7 @@ label.option {
   height: 48px;
   padding: 0 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 20px;
   -webkit-appearance: none;
   appearance: none;
   background: var(--well);
@@ -1794,26 +2033,57 @@ label.option {
 .drag-card {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 34px 46px;
-  border-radius: 30px;
+  gap: 12px;
+  padding: 30px 44px 28px;
+  border-radius: 32px;
   text-align: center;
-  animation: rise 0.4s var(--spring) both;
+  animation: rise 0.4s var(--spring) backwards;
 }
 
-.drag-card .i {
-  width: 34px;
-  height: 34px;
-  margin-bottom: 4px;
-  color: var(--accent);
+.drag-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  color: var(--text);
+  background: var(--fill-2);
+  box-shadow: inset 0 1px 0.5px var(--spec), inset 0 0 0 1px var(--hairline);
+}
+
+.drag-icon .i {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.7;
 }
 
 .drag-card strong {
-  font-size: 18px;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .drag-card small {
   color: var(--text-2);
+  font-size: 13px;
+}
+
+@media (max-width: 440px) {
+  .drag-card {
+    gap: 10px;
+    padding: 24px 30px 22px;
+    border-radius: 28px;
+  }
+
+  .drag-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+  }
+
+  .drag-card strong {
+    font-size: 18px;
+  }
 }
 
 @keyframes fade { from { opacity: 0; } }
@@ -1857,7 +2127,7 @@ label.option {
   aspect-ratio: 1;
   padding: 6px;
   border-radius: 22px;
-  background: #fff;
+  background: #f7f6f2;
   color: #0c0c0b;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06), 0 14px 30px -16px rgb(0 0 0 / 0.6);
 }
@@ -1923,16 +2193,16 @@ label.option {
     display: inline;
   }
 
-  /* Send screen: keep the whole form, and the footer under it, on one phone screen. */
-  .note {
-    min-height: 96px;
-    padding: 13px 15px;
+  /* Send screen: fit the whole upload/receive form high on one phone screen. */
+  .compose-note {
+    min-height: 80px;
+    padding: 12px 14px;
   }
 
   .dropzone {
-    gap: 12px;
-    margin-top: 10px;
-    padding: 9px 12px;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 8px 12px;
   }
 
   .dz-icon {
@@ -1942,16 +2212,16 @@ label.option {
   }
 
   .options {
-    margin: 10px 0 12px;
+    margin: 8px 0 10px;
   }
 
   .option {
-    min-height: 46px;
-    padding: 4px 0;
+    min-height: 44px;
+    padding: 3px 0;
   }
 
   #send-btn {
-    height: 48px;
+    height: 46px;
   }
 
   .hint.idle {
@@ -1959,12 +2229,8 @@ label.option {
   }
 
   .card {
-    padding: 16px;
+    padding: 14px;
     border-radius: 28px;
-  }
-
-  .badge {
-    padding: 0 12px 0 10px;
   }
 
   .options {
@@ -1990,19 +2256,15 @@ label.option {
     --cell: 70px;
   }
 
-  .badge {
-    font-size: 11.5px;
-  }
 }
 
 /* ───────────── guides and the homepage read-more block ───────────── */
 .lede {
-  max-width: 44ch;
-  margin: 12px auto 0;
+  max-width: 32em;
+  margin: 0;
   color: var(--text-2);
-  font-size: clamp(15px, 3.6vw, 17px);
+  font-size: 16px;
   line-height: 1.5;
-  text-align: center;
   text-wrap: pretty;
 }
 
@@ -2026,34 +2288,44 @@ label.option {
   border-radius: 5px;
   background: var(--fill-2);
   color: var(--text);
-  font: 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 13px/1.4 var(--font-mono);
   overflow-wrap: anywhere;
 }
 
-.doc .cta {
+.cta {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 22px 0 4px;
 }
 
-.doc .cta .btn {
+.cta .btn {
   width: auto;
   color: var(--text);
   text-decoration: none;
 }
 
-.doc .cta .btn-primary {
+.cta .btn-primary {
   color: var(--ink);
 }
 
-.doc .note {
+.note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
   margin: 0 0 12px;
-  padding: 12px 14px;
-  border-left: 2px solid var(--accent);
-  border-radius: 4px 14px 14px 4px;
-  background: var(--fill);
+  padding: 14px 16px;
+  border-radius: 20px;
+  color: var(--text-2);
   font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.note .i {
+  margin-top: 1px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
 }
 
 .doc table {
@@ -2084,16 +2356,23 @@ label.option {
 .guide-card {
   display: block;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--fill);
   box-shadow: inset 0 0 0 1px var(--hairline);
   color: inherit;
   text-decoration: none;
-  transition: background 0.2s var(--out);
+  transition: background 0.2s var(--out), transform 0.3s var(--spring);
 }
 
-.guide-card:hover {
-  background: var(--fill-2);
+@media (hover: hover) {
+  .guide-card:hover {
+    background: var(--fill-2);
+    transform: translateY(-2px);
+  }
+}
+
+.guide-card:active {
+  transform: scale(0.985);
 }
 
 .guide-card strong {
@@ -2109,27 +2388,511 @@ label.option {
   line-height: 1.45;
 }
 
-.home-about summary {
-  gap: 12px;
+/* The short "about" panel under the questions is plain content, not a
+   further question: a heading, a paragraph and the guide links. */
+.about {
+  padding: 20px 18px 18px;
+  border-radius: 24px;
 }
 
-.home-about summary h2 {
-  margin: 0;
-  font: 650 15px/1.3 var(--font-display);
-  letter-spacing: -0.01em;
+.about > h2 {
+  margin: 0 0 8px;
+  font: 600 17px/1.25 var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
-.home-about .how-body > p {
+.about > p {
   margin: 0 0 14px;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 1.55;
 }
 
-.guide-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 16px;
+/* ───────────── theme transitions ───────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.vt-theme::view-transition-new(root) {
+  animation: vt-in 0.9s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+@keyframes vt-in {
+  from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); }
+  to { clip-path: circle(150vmax at var(--vt-x) var(--vt-y)); }
+}
+
+html.vt-theme::view-transition-old(root) {
+  animation: vt-settle 0.9s cubic-bezier(0.65, 0, 0.25, 1) both;
+  transform-origin: var(--vt-x) var(--vt-y);
+}
+
+@keyframes vt-settle {
+  to { transform: scale(0.97); }
+}
+
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 0.6s var(--out), color 0.6s var(--out),
+    border-color 0.6s var(--out), box-shadow 0.6s var(--out) !important;
+}
+
+.swap .i {
+  animation: ticon 0.7s var(--spring) both;
+}
+
+@keyframes ticon {
+  from { opacity: 0; transform: rotate(-150deg) scale(0.3); }
+}
+
+@media (min-width: 640px) {
+  .shell {
+    width: min(100% - 32px, 720px);
+  }
+}
+
+@media (max-width: 560px) {
+  .hero {
+    padding-top: 4px;
+  }
+  /* Footer stacks: one evenly spread row of links, then the small print,
+     instead of wrapping a link at a time beside the copyright. */
+  footer.foot {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px 0 0;
+  }
+  .foot nav {
+    order: -1;
+    flex: none;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+    margin: 0;
+  }
+  /* The guide and legal pages carry longer menus: two aligned columns read
+     better than links wrapping one at a time. */
+  .foot .foot-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 44px;
+    align-items: center;
+    gap: 0 8px;
+    justify-content: stretch;
+  }
+  .foot .foot-links a {
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .foot .copyright {
+    padding: 0 2px;
+    margin-top: 6px;
+  }
+  .foot .foot-note {
+    padding: 0 2px;
+    margin-top: 2px;
+  }
+  .home .shell {
+    gap: 12px;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .home .hero {
+    padding: 12px 2px 0;
+    gap: 5px;
+  }
+  .home .hero h1 {
+    font-size: clamp(22px, 6.4vw, 32px);
+    line-height: 1.1;
+  }
+  .hero .lede,
+  .lede {
+    font-size: 15px;
+  }
+  .doc {
+    padding: 18px 16px;
+    border-radius: 28px;
+  }
+  .note {
+    font-size: 13px;
+  }
+  footer a {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand {
+    font-size: 21px;
+  }
+  /* The homepage's four icon links no longer fit one row down here; the words
+     alone do, and a single unbroken row beats one wrapped link. */
+  .foot nav:not(.foot-links) a .i {
+    display: none;
+  }
+  .foot nav:not(.foot-links) a {
+    justify-content: center;
+    padding: 0 10px;
+  }
+  .hbtn.badge .label {
+    display: none;
+  }
+  .hbtn.badge {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .hbtn.badge .i {
+    width: 20px;
+    height: 20px;
+  }
+  footer a {
+    padding: 0 6px;
+  }
+}
+
+/* ───────────── desktop polish ─────────────
+   On a PC the single-column mobile layout stretches into a wide, sparse
+   sheet. Keep the same structure, pull the column in, centre the display
+   copy and raise the type so form labels, FAQ answers and docs read at a
+   normal desktop size. */
+@media (min-width: 720px) {
+  body {
+    font-size: 16px;
+  }
+
+  .shell {
+    width: min(100% - 48px, 620px);
+    padding-top: max(24px, env(safe-area-inset-top));
+    gap: 22px;
+  }
+
+  .top {
+    min-height: 46px;
+  }
+
+  .brand {
+    gap: 10px;
+    font-size: 22px;
+  }
+
+  .logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  .hbtn {
+    height: 40px;
+    min-width: 40px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+
+  .hbtn.round {
+    width: 40px;
+    padding: 0;
+  }
+
+  .hbtn .i {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hbtn.badge .i {
+    width: 18px;
+    height: 18px;
+  }
+
+  .hero {
+    align-items: center;
+    gap: 12px;
+    padding: 14px 2px 4px;
+    text-align: center;
+  }
+
+  .hero .eyebrow {
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+  }
+
+  .hero h1 {
+    font-size: clamp(31px, 3.2vw, 36px);
+    line-height: 1.08;
+  }
+
+  .home .hero {
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  .home .hero h1 {
+    font-size: clamp(34px, 3.6vw, 42px);
+  }
+
+  .hero .lede {
+    margin-inline: auto;
+    max-width: 34em;
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  .seg {
+    width: min(100%, 300px);
+  }
+
+  .seg button {
+    height: 42px;
+    font-size: 15.5px;
+  }
+
+  .card {
+    padding: 26px;
+  }
+
+  .compose-note {
+    min-height: 140px;
+    padding: 17px 18px;
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+
+  .dropzone {
+    gap: 15px;
+    margin-top: 14px;
+    padding: 15px 17px;
+  }
+
+  .dz-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dz-icon .i {
+    width: 21px;
+    height: 21px;
+  }
+
+  .dz-text strong {
+    font-size: 15.5px;
+  }
+
+  .dz-text small {
+    font-size: 13.5px;
+  }
+
+  .options {
+    margin: 15px 0 19px;
+    padding: 4px 10px 4px 16px;
+  }
+
+  .option {
+    min-height: 58px;
+    padding: 8px 0;
+  }
+
+  .option-label {
+    gap: 11px;
+    font-size: 15.5px;
+  }
+
+  .chips button {
+    height: 34px;
+    padding: 0 13px;
+    font-size: 13.5px;
+  }
+
+  .chips-thumb {
+    top: 3px;
+    bottom: 3px;
+  }
+
+  .switch {
+    width: 54px;
+    height: 34px;
+  }
+
+  .switch::before {
+    top: 3px;
+    left: 3px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .switch:checked::before {
+    transform: translateX(20px);
+  }
+
+  .switch:checked:active::before {
+    transform: translateX(14px);
+  }
+
+  .btn {
+    height: 54px;
+    font-size: 16px;
+  }
+
+  .hint {
+    margin-top: 13px;
+    font-size: 13.5px;
+  }
+
+  .faq {
+    gap: 10px;
+  }
+
+  .faq h2 {
+    margin: 6px 2px 2px;
+    font-size: 23px;
+    text-align: center;
+  }
+
+  .faq details {
+    border-radius: 22px;
+  }
+
+  .faq summary {
+    padding: 16px 18px;
+    font-size: 16px;
+  }
+
+  .faq p {
+    padding: 0 18px 18px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .faq-more {
+    margin-top: 4px;
+  }
+
+  .about {
+    padding: 26px 24px 22px;
+    border-radius: 28px;
+    text-align: center;
+  }
+
+  .about > h2 {
+    margin-bottom: 10px;
+    font-size: 22px;
+    line-height: 1.22;
+  }
+
+  .about > p {
+    max-width: 34em;
+    margin: 0 auto 16px;
+    font-size: 15.5px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  .guides {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    text-align: left;
+  }
+
+  .guide-card {
+    padding: 16px 14px;
+    border-radius: 20px;
+  }
+
+  .guide-card strong {
+    font-size: 15px;
+  }
+
+  .guide-card span {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .doc {
+    padding: 28px 30px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .doc h2 {
+    margin: 32px 0 10px;
+    font-size: 23px;
+  }
+
+  .doc h3 {
+    margin: 24px 0 8px;
+    font-size: 17px;
+  }
+
+  .doc p,
+  .doc ul {
+    margin-bottom: 14px;
+  }
+
+  .doc .updated {
+    margin-top: 26px;
+    font-size: 13.5px;
+  }
+
+  .doc code {
+    font-size: 13.5px;
+  }
+
+  .note {
+    gap: 11px;
+    padding: 15px 17px;
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+
+  .doc table {
+    font-size: 14.5px;
+  }
+
+  .doc th,
+  .doc td {
+    padding: 9px 11px;
+  }
+
+  footer.foot {
+    padding-top: 8px;
+    font-size: 13px;
+  }
+
+  .fine,
+  .foot .foot-note {
+    font-size: 12.5px;
+  }
+
+  .status-overall .label {
+    font-size: 18px;
+  }
+}
+
+@media (pointer: coarse) {
+  .hbtn {
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .hbtn.round {
+    width: 44px;
+  }
+
+  .hbtn.badge {
+    height: 44px;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 440px) {
+  .hbtn.badge {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2141,10 +2904,13 @@ label.option {
     transition-duration: 0.01ms !important;
   }
 
-  .loader,
-  .bar.indeterminate span {
-    animation-duration: 1.2s !important;
-    animation-iteration-count: infinite !important;
+  .ticker .track {
+    animation: none !important;
   }
 
+  .dot-loader span {
+    animation: none !important;
+    transform: none;
+    opacity: 1;
+  }
 }

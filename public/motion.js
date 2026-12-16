@@ -6,12 +6,12 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const prefersReducedMotion = () => reducedMotion.matches;
 
 // Devices that can't keep up get a lighter mode: the background digits stop
-// drifting and motion blur and edge refraction switch off, while the glass,
-// slides and springs stay. It starts after two view changes in a row run below
+// drifting, motion blur and edge refraction switch off, and glass becomes a
+// solid fill. It starts after two view changes in a row run below
 // about 40 fps, and the device remembers it for a month.
 const LITE_KEY = '4dots:lite';
 const LITE_DAYS = 30;
-let lite = false;
+let lite = document.documentElement.classList.contains('lite');
 let strikes = 0;
 
 function enableLite(since = Date.now()) {

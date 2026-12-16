@@ -1,11 +1,43 @@
-// Liquid-glass refraction. Chromium can run SVG filters inside backdrop-filter,
-// so there we bend the backdrop along each element's rounded edge with a
-// generated displacement map. Other browsers keep the frosted-glass styling.
+// Liquid-glass refraction for Chromium. The backdrop bends along each rounded
+// edge like a thick lens, with a faint RGB fringe and no frost. Other engines
+// keep the CSS fallback: blur(2px) saturate(160%).
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const supported = Boolean(navigator.userAgentData?.brands?.some((b) => b.brand === 'Chromium'))
+const rootEl = document.documentElement;
+
+// Chromium bends its own backdrop with an SVG filter in backdrop-filter.
+// Gecko has no SVG filters in backdrop-filter, but -moz-element() can paint a
+// live copy of the fixed backdrop layer inside the glass, which the same SVG
+// filter then bends (see html.lens-moz in styles.css).
+const chromium = Boolean(navigator.userAgentData?.brands?.some((b) => b.brand === 'Chromium'))
   && CSS.supports('backdrop-filter', 'url(#x)');
+const gecko = !chromium && CSS.supports('background-image', '-moz-element(#x)')
+  && document.getElementById('backdrop');
+const supported = Boolean(chromium || gecko)
+  && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
+
+// Displacement-map generation is a few hundred thousand canvas writes per
+// surface; on a weak phone that is visible jank right at first paint. Build
+// each lens when the main thread is idle instead.
+const idle = typeof requestIdleCallback === 'function'
+  ? (fn) => requestIdleCallback(fn, { timeout: 800 })
+  : (fn) => setTimeout(fn, 150);
+
+const S = 120;
+const cache = {};
+const surfaces = [];
 let serial = 0;
+let layer = null;
+
+// A surface taller than this covers most of the screen while it is scrolled,
+// which would mean re-filtering the screen on every scroll frame. It keeps the
+// plain CSS glass instead of the lens.
+const isTall = (el) => el.offsetHeight > innerHeight * 1.25;
+
+// A late "lean" verdict (theme.js) has to reach surfaces that were already built.
+addEventListener('4dots:lean', () => {
+  for (const el of surfaces) if (isTall(el)) el.classList.add('flat');
+});
 
 function svg(tag, attrs) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -13,93 +45,217 @@ function svg(tag, attrs) {
   return el;
 }
 
-/**
- * Displacement map for a rounded rectangle: neutral grey in the middle, and within
- * `bezel` px of the edge it samples from beyond the outline, so the rim wraps the
- * background around itself like the edge of a glass rod.
- */
-function displacementMap(width, height, radius, bezel) {
+function rootSvg() {
+  if (layer) return layer;
+  layer = document.createElementNS(SVG_NS, 'svg');
+  layer.setAttribute('width', '0');
+  layer.setAttribute('height', '0');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.position = 'absolute';
+  document.body.appendChild(layer);
+  return layer;
+}
+
+// The displacement map is a smooth field, so it is generated at a fraction of
+// the surface size and stretched by feImage. A 358x620 card drops from 222k
+// texels to 23k: roughly six times less work and a far smaller PNG to decode.
+const MAP_MAX = 200;
+
+function lensMap(w, h, r) {
+  const key = `${w}x${h}x${r}`;
+  if (cache[key]) return cache[key];
+  const scale = Math.min(1, MAP_MAX / Math.max(w, h));
+  const mw = Math.max(2, Math.round(w * scale));
+  const mh = Math.max(2, Math.round(h * scale));
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = mw;
+  canvas.height = mh;
   const ctx = canvas.getContext('2d');
-  const image = ctx.createImageData(width, height);
-  const r = Math.min(radius, width / 2, height / 2);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const px = x + 0.5 - width / 2;
-      const py = y + 0.5 - height / 2;
-      const qx = Math.abs(px) - (width / 2 - r);
-      const qy = Math.abs(py) - (height / 2 - r);
-      let nx = 0;
-      let ny = 0;
-      let edge;
-      if (qx > 0 && qy > 0) {
-        const len = Math.hypot(qx, qy) || 1;
-        edge = r - len;
-        nx = qx / len;
-        ny = qy / len;
-      } else if (qx > qy) {
-        edge = r - qx;
-        nx = 1;
-      } else {
-        edge = r - qy;
-        ny = 1;
+  const image = ctx.createImageData(mw, mh);
+  const data = image.data;
+  r = Math.min(r, w / 2, h / 2);
+  const bezel = Math.min(44, Math.max(18, Math.min(w, h) * 0.32));
+  const A = Math.min(30, bezel * 0.9);
+  const MAG = 0.07;
+
+  function sdf(px, py) {
+    const qx = Math.abs(px) - (w / 2 - r);
+    const qy = Math.abs(py) - (h / 2 - r);
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+  }
+
+  for (let j = 0; j < mh; j++) {
+    for (let i = 0; i < mw; i++) {
+      // Map texel -> surface pixel, so the encoded offsets stay in CSS pixels.
+      const px = (i + 0.5) / scale - w / 2;
+      const py = (j + 0.5) / scale - h / 2;
+      const s0 = sdf(px, py);
+      const t = Math.min(1, Math.max(0, -s0 / bezel));
+      let m = 1 - t;
+      const k = (j * mw + i) * 4;
+      m = m * m * (3 - 2 * m);
+      m = m * m;
+      let ox = -px * MAG;
+      let oy = -py * MAG;
+      if (m > 0) {
+        const nx = sdf(px + 2, py) - sdf(px - 2, py);
+        const ny = sdf(px, py + 2) - sdf(px, py - 2);
+        const len = Math.hypot(nx, ny) || 1;
+        ox -= (nx / len) * A * m;
+        oy -= (ny / len) * A * m;
       }
-      const t = Math.max(0, 1 - Math.max(0, edge) / bezel);
-      const k = t * t * (3 - 2 * t); // smoothstep: strongest right at the rim
-      const i = (y * width + x) * 4;
-      image.data[i] = 128 + Math.sign(px) * nx * k * 127;
-      image.data[i + 1] = 128 + Math.sign(py) * ny * k * 127;
-      image.data[i + 2] = 128;
-      image.data[i + 3] = 255;
+      data[k] = Math.max(0, Math.min(255, 128 + (ox * 255) / S));
+      data[k + 1] = Math.max(0, Math.min(255, 128 + (oy * 255) / S));
+      data[k + 2] = 128;
+      data[k + 3] = 255;
     }
   }
   ctx.putImageData(image, 0, 0);
-  return canvas.toDataURL();
+  return (cache[key] = canvas.toDataURL());
 }
 
-export function lens(el, { bezel = 14, scale = 30, blur = 1.5, saturate = 1.8 } = {}) {
-  if (!supported) return;
-  const id = `lens-${serial++}`;
-  const image = svg('feImage', { x: 0, y: 0, preserveAspectRatio: 'none', result: 'map' });
-  const filter = svg('filter', {
-    id,
-    x: 0,
-    y: 0,
-    filterUnits: 'userSpaceOnUse',
-    primitiveUnits: 'userSpaceOnUse',
-    'color-interpolation-filters': 'sRGB',
-  });
-  filter.append(image, svg('feDisplacementMap', {
-    in: 'SourceGraphic',
-    in2: 'map',
-    scale,
-    xChannelSelector: 'R',
-    yChannelSelector: 'G',
-  }));
-  document.getElementById('fx').append(filter);
+function build(el, id, filter, image, w, h) {
+  const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 20;
+  for (const node of [filter, image]) {
+    node.setAttribute('width', w);
+    node.setAttribute('height', h);
+  }
+  image.setAttribute('href', lensMap(w, h, radius));
+  filter.textContent = '';
+  filter.appendChild(image);
 
-  let size = '';
+  // Full quality bends red, green and blue separately for a faint rainbow
+  // fringe at the rim. Lean devices take a single pass, which is a third of
+  // the filtering work, and simply skip the fringe.
+  const lean = rootEl.classList.contains('lean');
+  const split = lean ? [
+    [S, '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0', 'rgb'],
+  ] : [
+    [S * 1.03, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', 'r'],
+    [S, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', 'g'],
+    [S * 0.97, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', 'b'],
+  ];
+  split.forEach(([scale, matrix, result]) => {
+    filter.appendChild(svg('feDisplacementMap', {
+      in: 'SourceGraphic', in2: 'm', scale, xChannelSelector: 'R', yChannelSelector: 'G', result: `${result}d`,
+    }));
+    filter.appendChild(svg('feColorMatrix', { in: `${result}d`, type: 'matrix', values: matrix, result }));
+  });
+  if (!lean) {
+    filter.appendChild(svg('feComposite', { in: 'r', in2: 'g', operator: 'arithmetic', k2: 1, k3: 1, result: 'rg' }));
+    filter.appendChild(svg('feComposite', { in: 'rg', in2: 'b', operator: 'arithmetic', k2: 1, k3: 1, result: 'rgb' }));
+  }
+  filter.appendChild(svg('feColorMatrix', {
+    in: 'rgb', type: 'matrix', values: '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0',
+  }));
+  filter.appendChild(svg('feColorMatrix', { type: 'saturate', values: 1.45 }));
+}
+
+export function lens(el) {
+  if (!supported || rootEl.classList.contains('lite')) return;
+  if (gecko) rootEl.classList.add('lens-moz');
+  surfaces.push(el);
+  const id = `lens${serial++}`;
+  let filter = null;
+  let image = null;
+  let width = 0;
+  let height = 0;
   let timer = 0;
-  const update = () => {
-    const width = Math.round(el.offsetWidth);
-    const height = Math.round(el.offsetHeight);
-    if (!width || !height || `${width}x${height}` === size) return;
-    size = `${width}x${height}`;
-    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-    for (const node of [filter, image]) {
-      node.setAttribute('width', width);
-      node.setAttribute('height', height);
+
+  const apply = () => {
+    if (gecko) {
+      el.style.setProperty('--lens', `url(#${id})`);
+      return;
     }
-    image.setAttribute('href', displacementMap(width, height, radius, bezel));
-    el.style.backdropFilter = `url(#${id}) blur(${blur}px) saturate(${saturate})`;
+    el.style.setProperty('-webkit-backdrop-filter', `url(#${id})`);
+    el.style.setProperty('backdrop-filter', `url(#${id})`);
   };
-  // A stale map would warp the wrong area, so drop the effect while resizing.
+
+  const update = (stretchOnly) => {
+    const w = Math.round(el.offsetWidth);
+    const h = Math.round(el.offsetHeight);
+    if (!w || !h) return;
+
+    if (!filter) {
+      filter = svg('filter', {
+        id,
+        x: 0,
+        y: 0,
+        filterUnits: 'userSpaceOnUse',
+        primitiveUnits: 'userSpaceOnUse',
+        'color-interpolation-filters': 'sRGB',
+      });
+      image = svg('feImage', {
+        x: 0, y: 0, width: w, height: h, preserveAspectRatio: 'none', result: 'm',
+      });
+      filter.appendChild(image);
+      rootSvg().appendChild(filter);
+      width = w;
+      height = h;
+      build(el, id, filter, image, w, h);
+      apply();
+      return;
+    }
+
+    if (stretchOnly) {
+      // Stretch the existing map while a transition or drag runs. Keep
+      // width/height as the map's built size so the 160ms rebuild can detect
+      // that a fresh map is still needed.
+      for (const node of [filter, image]) {
+        node.setAttribute('width', w);
+        node.setAttribute('height', h);
+      }
+      return;
+    }
+
+    if (w === width && h === height) {
+      apply();
+      return;
+    }
+    width = w;
+    height = h;
+    build(el, id, filter, image, w, h);
+    apply();
+  };
+
+  // Build when the surface is near the viewport and the main thread is idle.
+  // Rows far down the page cost nothing until the reader scrolls towards them.
+  let started = false;
+  const start = () => idle(() => {
+    if (isTall(el)) {
+      el.classList.add('flat');
+      return;
+    }
+    started = true;
+    update(false);
+  });
+  if (typeof IntersectionObserver === 'function') {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      io.disconnect();
+      start();
+    }, { rootMargin: '240px' });
+    io.observe(el);
+  } else {
+    start();
+  }
+
   new ResizeObserver(() => {
-    if (size) el.style.removeProperty('backdrop-filter');
-    size = '';
-    clearTimeout(timer);
-    timer = setTimeout(update, 120);
+    // ResizeObserver reports every observed element once on observe(); that
+    // first notice must not bypass the idle, in-viewport start above.
+    if (!started) return;
+    const w = Math.round(el.offsetWidth);
+    const h = Math.round(el.offsetHeight);
+    if (!w || !h) return;
+    if (!filter) {
+      update(false);
+      return;
+    }
+    if (w !== width || h !== height) {
+      // Stretch the existing filter while a transition runs; rebuild once it settles.
+      update(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => update(false), 160);
+    }
   }).observe(el);
 }
