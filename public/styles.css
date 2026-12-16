@@ -2914,3 +2914,48 @@ html.theme-fade *::after {
     opacity: 1;
   }
 }
+
+/* ───────────── soft edges ─────────────
+   The drifting codes melt into the page colour towards every side of the
+   window instead of being cut off by it. */
+.ticker::after {
+  --edge-x: clamp(32px, 20vw, 760px);
+  --edge-y: clamp(72px, 26vh, 380px);
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Eased stops: a plain two-stop fade ends in a visible line. */
+  background:
+    linear-gradient(to right,
+      var(--bg) 0,
+      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-x) * 0.18),
+      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-x) * 0.38),
+      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-x) * 0.58),
+      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-x) * 0.78),
+      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-x) * 0.91),
+      transparent var(--edge-x)),
+    linear-gradient(to left,
+      var(--bg) 0,
+      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-x) * 0.18),
+      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-x) * 0.38),
+      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-x) * 0.58),
+      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-x) * 0.78),
+      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-x) * 0.91),
+      transparent var(--edge-x)),
+    linear-gradient(to bottom,
+      var(--bg) 0,
+      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-y) * 0.18),
+      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-y) * 0.38),
+      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-y) * 0.58),
+      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-y) * 0.78),
+      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-y) * 0.91),
+      transparent var(--edge-y)),
+    linear-gradient(to top,
+      var(--bg) 0,
+      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-y) * 0.18),
+      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-y) * 0.38),
+      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-y) * 0.58),
+      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-y) * 0.78),
+      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-y) * 0.91),
+      transparent var(--edge-y));
+}

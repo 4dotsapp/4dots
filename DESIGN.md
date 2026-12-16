@@ -301,6 +301,8 @@ for (const track of document.querySelectorAll('.ticker .track')) {
 }
 ```
 
+The digits fade into the page colour towards all four sides of the window. `.ticker::after` paints one gradient per side, 20vw wide and 26vh tall, under the grain. The stops are eased, because a plain two-stop fade ends in a visible line on light backgrounds. It is static, so it costs nothing while the tracks move.
+
 On another site, swap the digits for whatever suits the brand: words, numbers, initials. Keep them huge, heavy, slow and around 4% opacity.
 
 Never give the grain a `mix-blend-mode`: a blend over the moving digits costs two extra full-screen passes on every frame. Plain opacity looks the same.
