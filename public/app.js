@@ -491,22 +491,81 @@ function buildReels() {
   }
 }
 
+/* A still reel shows one plain digit. Left at its place on the strip, each digit
+   rounds to the pixel grid on its own and the four end up slightly uneven. */
+function restReels(code) {
+  reels.forEach((reel, i) => {
+    const strip = $('.strip', reel);
+    strip.replaceChildren(h('span', {}, code[i]));
+    strip.style.transform = 'none';
+  });
+}
+
 function showDone() {
-  const { code, burn } = state.drop;
+  const { drop } = state;
+  const { code, burn } = drop;
   $('#send-burn').hidden = !burn;
+  $('#send-clock').hidden = false;
+  $('#send-opened').hidden = true;
+  $('[data-action="revoke"]').hidden = false;
+  $('.done .actions').hidden = false;
+  buildReels();
   $('#code').setAttribute('aria-label', `Your code is ${code.split('').join(' ')}`);
   for (const reel of reels) $('.strip', reel).style.transform = 'translate3d(0, 0, 0)';
   startCountdown();
+  watchDrop(drop);
   const visible = state.tab === 'send';
   go('send', 'done');
   // Start spinning as the view slides in so the digits arrive already in motion.
   if (visible) {
-    rollDigits(reels, code);
-  } else {
-    reels.forEach((reel, i) => {
-      $('.strip', reel).style.transform = `translate3d(0, ${(-(20 + Number(code[i])) / 30) * 100}%, 0)`;
+    rollDigits(reels, code).then(() => {
+      if (state.drop === drop) restReels(code);
     });
+  } else {
+    restReels(code);
   }
+  showCard();
+}
+
+/* Tells the sender when the drop has been opened, while this page is open. Only
+   the page that made the drop holds the token the server asks for. */
+const WATCH_MS = 5000;
+let watching = 0;
+function watchDrop(drop) {
+  clearTimeout(watching);
+  const again = () => { watching = setTimeout(check, WATCH_MS); };
+  const report = (text, gone) => {
+    $('span', $('#send-opened')).textContent = text;
+    $('#send-opened').hidden = false;
+    if (!gone) return;
+    $('#send-burn').hidden = true;
+    $('#send-clock').hidden = true;
+    $('[data-action="revoke"]').hidden = true;
+    $('.done .actions').hidden = true;
+    clearInterval(countdown);
+  };
+  const check = async () => {
+    if (state.drop !== drop || Date.now() >= drop.expiresAt) return;
+    if (document.hidden) { again(); return; }
+    let res;
+    let data = {};
+    try {
+      res = await fetch(`/api/drops/${drop.code}/receipt`, {
+        cache: 'no-store', headers: { 'x-revoke-token': drop.revokeToken },
+      });
+      if (res.ok) data = await res.json();
+    } catch { /* offline for a moment: ask again */ }
+    if (state.drop !== drop) return;
+    if (data.opened) {
+      report(drop.burn ? 'Opened and deleted' : 'Opened', drop.burn);
+      toast('Your drop was opened');
+    } else if (res?.status === 404 && Date.now() < drop.expiresAt) {
+      report('No longer on the server', true);
+    } else {
+      again();
+    }
+  };
+  again();
 }
 
 let countdown = 0;
@@ -553,7 +612,15 @@ async function revoke(button) {
 function newDrop() {
   state.drop = null;
   clearInterval(countdown);
+  clearTimeout(watching);
   go('send', 'compose', { dir: -1 });
+  showCard();
+}
+
+/** Brings the tabs and the card back when a long view makes way for a short one. */
+function showCard() {
+  if (seg.getBoundingClientRect().top >= 0) return;
+  scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 /* ───────────── receive ───────────── */
@@ -573,8 +640,8 @@ function refreshPin() {
   syncBusy();
 }
 
-function focusPin() {
-  (pinInputs.find((input) => !input.value) ?? pinInputs[3]).focus();
+function focusPin(options) {
+  (pinInputs.find((input) => !input.value) ?? pinInputs[3]).focus(options);
 }
 
 function clearPinError() {
@@ -746,6 +813,26 @@ function mediaFigure(file) {
     h('figcaption', {}, h('span', {}, file.name), downloadLink(file, 'icon-btn')));
 }
 
+/** Splits a message into text and links. Only http(s), and always shown in full. */
+function linkify(text) {
+  const out = [];
+  let end = 0;
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+    // Punctuation after a link belongs to the sentence, unless it closes a bracket
+    // that the link itself opened.
+    let link = match[0].replace(/[.,;:!?'”’»]+$/, '');
+    while (link.endsWith(')') && link.split(')').length > link.split('(').length) {
+      link = link.slice(0, -1).replace(/[.,;:!?]+$/, '');
+    }
+    if (!URL.canParse?.(link)) continue;
+    out.push(text.slice(end, match.index),
+      h('a', { href: link, target: '_blank', rel: 'noopener noreferrer nofollow' }, link));
+    end = match.index + link.length;
+  }
+  out.push(text.slice(end));
+  return out;
+}
+
 function renderResult({ text, files }, { burn = false, expiresAt = 0 } = {}) {
   for (const url of state.resultUrls) URL.revokeObjectURL(url);
   state.resultUrls = [];
@@ -757,7 +844,7 @@ function renderResult({ text, files }, { burn = false, expiresAt = 0 } = {}) {
       h('div', { class: 'block-head' },
         h('span', {}, 'Message'),
         h('button', { class: 'text-btn small', type: 'button', onclick: () => copy(text, 'Message copied') }, icon('copy'), 'Copy')),
-      h('p', { class: 'message' }, text)));
+      h('p', { class: 'message' }, linkify(text))));
   }
   const images = files.filter((file) => PREVIEWABLE.has(file.type));
   const media = files.filter((file) => PLAYABLE.has(file.type));
@@ -864,8 +951,9 @@ card.addEventListener('click', (event) => {
       newDrop();
       break;
     case 'receive-again':
+      showCard();
       go('receive', 'enter', { dir: -1 }).then(() => {
-        if (matchMedia('(pointer: fine)').matches) focusPin();
+        if (matchMedia('(pointer: fine)').matches) focusPin({ preventScroll: true });
       });
       break;
   }
@@ -1063,11 +1151,22 @@ api('/api/config')
   .catch(() => {});
 
 // Links look like https://host/#1234. Clear the hash right away so a refresh
-// doesn't try to reopen a burned drop.
-const linked = location.hash.match(/^#(\d{4})$/);
-if (linked) {
+// doesn't try to reopen a burned drop. Following a link while 4dots is already
+// open in the tab only changes the hash, so listen for that as well.
+function openLinked() {
+  const linked = location.hash.match(/^#(\d{4})$/);
+  if (!linked) return;
   history.replaceState(null, '', location.pathname + location.search);
+  if (state.receiving) {
+    toast('Still opening another drop. Try the link again in a moment.', 'error');
+    return;
+  }
+  clearTimeout(autoSubmit);
   setTab('receive', { instant: true });
   setPin(linked[1]);
+  clearPinError();
+  showCard();
   receive(linked[1]);
 }
+addEventListener('hashchange', openLinked);
+openLinked();
