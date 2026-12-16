@@ -8,6 +8,10 @@ const DRAG_THRESHOLD = 4;
 const SWELL = 1.1;
 const FLING = 0.08; // seconds of momentum carried into the choice on release
 const STEP = 1 / 240;
+// Haptics while dragging: a tick for this much travel, but never closer together
+// than a phone's motor can tell apart.
+const TICK_PX = 8;
+const TICK_MS = 32;
 
 class Spring {
   constructor(value, stiffness, damping, precision) {
@@ -167,9 +171,18 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
     x.target = left;
     width.target = w;
     const over = nearest(left + w / 2);
+    press.travel += Math.abs(event.clientX - press.lastX);
+    press.lastX = event.clientX;
+    const now = performance.now();
     if (over !== press.over) {
-      if (press.over !== undefined) buzz('tick'); // a notch for every option passed
       press.over = over;
+      press.travel = 0;
+      press.tickedAt = now;
+      buzz('land'); // a firmer notch for every option passed
+    } else if (press.travel >= TICK_PX && now - press.tickedAt >= TICK_MS) {
+      press.travel = 0;
+      press.tickedAt = now;
+      buzz('drag');
     }
     light(over);
     animate();
@@ -191,6 +204,7 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
       const next = cancelled ? index : nearest(x.value + width.value / 2 + x.velocity * FLING);
       if (next === index) select(index);
       else onSelect(next);
+      if (!cancelled) buzz('land');
     }
     animate();
   }
@@ -216,6 +230,10 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
       scale,
       grab: onThumb ? at - (x.value + width.value / 2) : 0,
       dragging: false,
+      over: index,
+      lastX: event.clientX,
+      travel: 0,
+      tickedAt: 0,
     };
     addEventListener('pointermove', onMove);
     addEventListener('pointerup', onUp);

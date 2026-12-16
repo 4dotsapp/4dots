@@ -542,7 +542,7 @@ JavaScript tweens jump straight to the end and springs snap. Loading spinners ke
 
 ### Haptics
 
-Touch devices that allow it get short buzzes: a 10 ms tick for every control, a notch for each option passed while dragging, a slightly longer one as each digit of a code lands, and distinct patterns for success, warning and error (`buzz()` in `motion.js`, the general tick in `theme.js`). Nothing under reduced motion or with a mouse. iPhones offer no web API for it.
+Touch devices that allow it get short buzzes: a 10 ms tick for every control, a run of light ticks while a pill is dragged with a firmer notch for each option it passes, a slightly longer one as each digit of a code lands, and distinct patterns for success, warning and error (`buzz()` in `motion.js`, the general tick in `theme.js`). Nothing under reduced motion or with a mouse. iPhones offer no web API for it.
 
 ---
 

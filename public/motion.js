@@ -31,6 +31,7 @@ try {
 // The plain tick for every button lives in theme.js, which all pages share.
 const BUZZ = {
   tick: 10,
+  drag: 8,
   land: 14,
   success: [14, 70, 26],
   warn: [24, 50, 24],
