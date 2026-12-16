@@ -267,7 +267,7 @@
           event.preventDefault();
           var opening = !details.open || details.classList.contains('closing');
           var from = details.open && !details.classList.contains('closing')
-            ? body.getBoundingClientRect().height
+            ? body.offsetHeight
             : 0;
           if (animation) animation.cancel();
           details.classList.add('animating');
@@ -321,8 +321,10 @@
         var near = Boolean(pointer) && x > rect.left - 60 && x < rect.right + 60 && y > rect.top - 60 && y < rect.bottom + 60;
         if (!near && el.style.getPropertyValue('--sheen') !== '1') continue;
         if (near) {
-          el.style.setProperty('--mx', (x - rect.left) + 'px');
-          el.style.setProperty('--my', (y - rect.top) + 'px');
+          // Screen pixels to the element's own: the page is zoomed to fit the window.
+          var scale = rect.width / el.offsetWidth || 1;
+          el.style.setProperty('--mx', (x - rect.left) / scale + 'px');
+          el.style.setProperty('--my', (y - rect.top) / scale + 'px');
         }
         el.style.setProperty('--sheen', near ? '1' : '0');
       }

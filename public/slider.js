@@ -157,7 +157,7 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
       press.dragging = true;
       track.classList.add('dragging');
     }
-    const center = event.clientX - press.origin - press.grab;
+    const center = (event.clientX - press.origin) / press.scale - press.grab;
     const w = widthAt(center);
     const min = slot(0).left;
     const max = slot(items.length - 1).left + slot(items.length - 1).width;
@@ -197,13 +197,18 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
     if (press || event.button !== 0) return;
     if (event.pointerType === 'mouse') event.preventDefault();
     measure();
-    const origin = track.getBoundingClientRect().left + track.clientLeft;
-    const at = event.clientX - origin;
+    // The page is zoomed to fit the window: the pointer and the rect are in screen
+    // pixels, everything the pill is laid out with is not.
+    const rect = track.getBoundingClientRect();
+    const scale = rect.width / track.offsetWidth || 1;
+    const origin = rect.left + track.clientLeft * scale;
+    const at = (event.clientX - origin) / scale;
     const onThumb = at >= x.value && at <= x.value + width.value;
     press = {
       id: event.pointerId,
       startX: event.clientX,
       origin,
+      scale,
       grab: onThumb ? at - (x.value + width.value / 2) : 0,
       dragging: false,
     };
