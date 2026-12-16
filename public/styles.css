@@ -261,6 +261,13 @@ h2 {
   backdrop-filter: blur(2px) saturate(160%) !important;
 }
 
+/* A surface that has its lens is clear at rest, so it stays clear here too: the
+   blur would flash on and off around the animation. Same saturation as the lens. */
+.glass.lensed.animating {
+  -webkit-backdrop-filter: saturate(145%) !important;
+  backdrop-filter: saturate(145%) !important;
+}
+
 /* Lean devices: no backdrop filter at all on anything that moves or covers the
    screen. The surfaces stay legible as a nearly opaque tint of the page. */
 .lean .glass.flat,

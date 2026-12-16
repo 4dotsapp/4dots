@@ -163,6 +163,7 @@ export function lens(el) {
   let timer = 0;
 
   const apply = () => {
+    el.classList.add('lensed');
     if (gecko) {
       el.style.setProperty('--lens', `url(#${id})`);
       return;
