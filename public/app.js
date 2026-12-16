@@ -1027,11 +1027,7 @@ function startLens() {
   const root = document.documentElement;
   const chromium = navigator.userAgentData?.brands?.some((brand) => brand.brand === 'Chromium')
     && CSS.supports('backdrop-filter', 'url(#x)');
-  // Gecko has no SVG filters in backdrop-filter; lens.js bends a copy of the
-  // backdrop through -moz-element() there instead.
-  const gecko = CSS.supports('background-image', '-moz-element(#x)')
-    && document.getElementById('backdrop');
-  if (root.classList.contains('lite') || !(chromium || gecko)
+  if (root.classList.contains('lite') || !chromium
       || matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
   const whenIdle = (fn) => (window.requestIdleCallback
     ? window.requestIdleCallback(fn, { timeout: 1500 })

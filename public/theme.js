@@ -16,7 +16,7 @@
     if (storedTheme === 'dark' || storedTheme === 'light') root.dataset.theme = storedTheme;
   } catch (e) {}
 
-  /* ---- weak devices: <=2 GB memory, <=2 cores or Data Saver ---- */
+  /* ---- weak devices: <=2 GB memory, <=2 cores or Data Saver; and Firefox ---- */
   try {
     var nav = navigator;
     var conn = nav.connection || nav.mozConnection || nav.webkitConnection;
@@ -25,11 +25,15 @@
     var small = (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2)
       || (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 2)
       || slowNet;
-    if (small) root.classList.add('lite');
+    /* Firefox cannot bend a backdrop, and re-blurs every glass surface in full on
+       each frame the codes behind it move. Solid surfaces are the version that
+       runs smoothly there. (-moz-orient exists in Gecko only.) */
+    var gecko = Boolean(window.CSS && CSS.supports('-moz-orient', 'inline'));
+    if (small || gecko) root.classList.add('lite');
 
     /* Mid-range devices (roughly 4 GB of memory) keep the glass but get the
        cheaper variants of its most expensive parts; see the .lean rules. */
-    if (!small && typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) {
+    if (!small && !gecko && typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) {
       root.classList.add('lean');
     }
 

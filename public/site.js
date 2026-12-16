@@ -1,13 +1,10 @@
-// Give every glass surface its rounded lens in Chromium and Gecko (Firefox
-// uses -moz-element; see lens.js). The module is not needed for first paint,
-// and is never downloaded where it cannot run.
+// Give every glass surface its rounded lens in Chromium. The module is not
+// needed for first paint, and is never downloaded where it cannot run.
 const root = document.documentElement;
 const chromium = navigator.userAgentData?.brands?.some((brand) => brand.brand === 'Chromium')
   && CSS.supports('backdrop-filter', 'url(#x)');
-const gecko = CSS.supports('background-image', '-moz-element(#x)')
-  && document.getElementById('backdrop');
 
-if (!root.classList.contains('lite') && (chromium || gecko)
+if (!root.classList.contains('lite') && chromium
     && !matchMedia('(prefers-reduced-transparency: reduce)').matches) {
   const whenIdle = (fn) => (window.requestIdleCallback
     ? window.requestIdleCallback(fn, { timeout: 1500 })

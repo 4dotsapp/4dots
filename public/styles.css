@@ -356,69 +356,6 @@ h2 {
   transition: opacity 0.6s;
 }
 
-/* Firefox (Gecko) has no SVG filters in backdrop-filter. The same lens map
-   is applied instead to a live copy of the fixed backdrop layer (-moz-element),
-   painted inside the surface. The surface itself turns opaque so the un-bent
-   backdrop cannot show through twice. */
-@supports (background-image: -moz-element(#x)) {
-  /* -moz-element() paints only the referenced element; give the backdrop the
-     page colour so the copy is opaque like Chromium's snapshot. */
-  html.lens-moz .backdrop {
-    background: var(--bg);
-  }
-
-  html.lens-moz .glass {
-    background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    /* Displacement can pull opaque pixels into the rounded corners; clip the
-       filtered copy to the surface shape again. */
-    overflow: clip;
-  }
-
-  /* The lens copy replaces the see-through backdrop. The glass tint rides on
-     top of it as a second layer so buttons and cards keep their fill. */
-  html.lens-moz .glass::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    display: block;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 1;
-    background:
-      linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03)) fixed no-repeat 0 0,
-      -moz-element(#backdrop) fixed no-repeat 0 0;
-    filter: var(--lens, none);
-  }
-
-  /* A row without its lens yet resizes over the real, lightly blurred backdrop. */
-  html.lens-moz .glass.animating:not(.lensed) {
-    background: rgb(255 255 255 / 0.03);
-  }
-
-  html.lens-moz .glass.animating:not(.lensed)::after {
-    display: none;
-  }
-
-  /* A tall surface that opted out of the lens stays a plain clear pane. */
-  html.lens-moz .glass.flat {
-    background: rgb(255 255 255 / 0.03);
-    -webkit-backdrop-filter: blur(2px) saturate(160%);
-    backdrop-filter: blur(2px) saturate(160%);
-  }
-
-  html.lens-moz .glass.flat::after {
-    display: none;
-  }
-
-  html.lens-moz .lean .glass.flat,
-  html.lens-moz .lean .glass.animating {
-    background: color-mix(in srgb, var(--bg) 90%, var(--text) 6%);
-  }
-}
-
 /* Homepage: keep the app high on the first screen. */
 .home .hero {
   padding-top: 12px;

@@ -5,15 +5,11 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const rootEl = document.documentElement;
 
-// Chromium bends its own backdrop with an SVG filter in backdrop-filter.
-// Gecko has no SVG filters in backdrop-filter, but -moz-element() can paint a
-// live copy of the fixed backdrop layer inside the glass, which the same SVG
-// filter then bends (see html.lens-moz in styles.css).
+// Only Chromium accepts an SVG filter in backdrop-filter. Firefox gets the lite
+// surfaces instead (see theme.js): faking the lens there stuttered badly.
 const chromium = Boolean(navigator.userAgentData?.brands?.some((b) => b.brand === 'Chromium'))
   && CSS.supports('backdrop-filter', 'url(#x)');
-const gecko = !chromium && CSS.supports('background-image', '-moz-element(#x)')
-  && document.getElementById('backdrop');
-const supported = Boolean(chromium || gecko)
+const supported = chromium
   && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
 
 // Displacement-map generation is a few hundred thousand canvas writes per
@@ -155,7 +151,6 @@ function build(el, id, filter, image, w, h) {
 
 export function lens(el) {
   if (!supported || rootEl.classList.contains('lite')) return;
-  if (gecko) rootEl.classList.add('lens-moz');
   surfaces.push(el);
   const id = `lens${serial++}`;
   let filter = null;
@@ -166,10 +161,6 @@ export function lens(el) {
 
   const apply = () => {
     el.classList.add('lensed');
-    if (gecko) {
-      el.style.setProperty('--lens', `url(#${id})`);
-      return;
-    }
     el.style.setProperty('-webkit-backdrop-filter', `url(#${id})`);
     el.style.setProperty('backdrop-filter', `url(#${id})`);
   };

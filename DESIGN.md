@@ -549,7 +549,7 @@ The look is expensive if done naively. These rules keep it fast, even on budget 
 2. **No blend modes over moving content.** They force extra full-screen passes every frame.
 3. **Hold the backdrop while something animates.** Moving content behind glass makes every panel re-blur each frame, so the drift pauses during transitions, drags and reveals (`holdBackdrop()` in `motion.js`, which adds `.hold-backdrop` to `<html>`). The pause is invisible; the digits move about half a pixel per frame.
 4. **Motion blur only while it's visible**, in half-pixel steps (section 9).
-5. **Step down in two stages.** Two view changes in a row below about 30 fps give `<html>` the class `.swift`: panels stop bending the backdrop while they resize, and look the same as before at rest. If that is still too slow it gets `.lite`, which stops the drift, turns off motion blur and refraction, and makes the glass solid for the rest of the visit.
+5. **Step down in two stages.** Two view changes in a row below about 30 fps give `<html>` the class `.swift`: panels stop bending the backdrop while they resize, and look the same as before at rest. If that is still too slow it gets `.lite`, which stops the drift, turns off motion blur and refraction, and makes the glass solid for the rest of the visit. Firefox starts in `.lite`: it cannot bend a backdrop and re-blurs every surface in full whenever the codes move.
 6. **No filters left on glass ancestors** (section 5).
 7. **`will-change` only on things that really move constantly:** the backdrop tracks and the pill.
 
