@@ -2960,11 +2960,20 @@ html.theme-fade *::after {
       transparent var(--edge-y));
 }
 
+.hero,
+.home .hero {
+  padding-top: 0;
+}
+
 /* ───────────── fit to the window ─────────────
    The homepage scales with the visible part of the browser (vh and vw already
    leave out tabs and toolbars), keeping the whole card on the first screen.
    tan(atan2(a, b)) divides two lengths into the plain number zoom needs. */
 @media (min-width: 720px) {
+  .hero {
+    margin-top: -14px;
+  }
+
   .home .card {
     margin-bottom: 10px;
   }
