@@ -25,10 +25,11 @@ services:
           size: ${FOURDOTS_RAM_DISK_MB:-1024}m
           mode: 0700
     # No published ports: the gate service below is the only public entry.
-    # (Direct-IP traffic on port 80 is rejected there unless Host is 4dots.app.)
+    # (Direct-IP traffic on port 443 is rejected there unless it names 4dots.app.)
 
-  # Public gate on port 80. TLS terminates at Cloudflare; this only filters by
-  # Host so the raw VPS IP does not reveal what runs here.
+  # Public gate on port 443. Cloudflare connects in Full (strict) mode with the
+  # Origin CA certificate from FOURDOTS_TLS_DIR (origin.pem, origin.key). It
+  # also filters by name, so the raw VPS IP does not reveal what runs here.
   gate:
     image: caddy:2-alpine
     container_name: 4dots-gate
@@ -37,9 +38,10 @@ services:
       fourdots:
         condition: service_healthy
     ports:
-      - "80:80"
+      - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${FOURDOTS_TLS_DIR:-/etc/4dots-tls}:/certs:ro
     logging:
       driver: json-file
       options:

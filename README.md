@@ -106,11 +106,10 @@ For people who want their own instance: their own disk, their own uptime, and no
 
 ```sh
 git clone https://github.com/4dotsapp/4dots.git && cd 4dots
-cp .env.example .env      # optional; the defaults work for a local run
-docker compose up -d --build
+python3 server.py --port 8080 --data ./data --public ./public
 ```
 
-The app comes up on `http://localhost:8080`. Put a reverse proxy or tunnel in front for HTTPS, or set `FOURDOTS_PORT=80` when TLS terminates upstream.
+The app comes up on `http://localhost:8080` and needs nothing but Python. For a public server, `docker compose up -d --build` runs the app with a gate on port 443 in front; it needs a certificate and your hostname first, see [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md#tls-between-cloudflare-and-the-server).
 
 24-hour drops land in `drops/` on the host disk (inside the `FOURDOTS_DATA_DIR` volume); the 10-minute and 1-hour tiers live in a tmpfs at `/ram` and disappear on restart. The full guide is in [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md); day-two operations are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 

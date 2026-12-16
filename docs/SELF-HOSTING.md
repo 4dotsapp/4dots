@@ -129,8 +129,9 @@ cp .env.example .env      # optional; the defaults work for a local run
 docker compose up -d --build
 ```
 
-`compose.yaml` runs one service, `fourdots`, on internal port 8080, published on
-`FOURDOTS_PORT` (default 8080). It has two volumes:
+`compose.yaml` runs two services. `gate` is the public entry on port 443 and is
+set up for `4dots.app` behind Cloudflare (see below). `fourdots` is the app, on
+internal port 8080 with nothing published. It has two volumes:
 
 - `${FOURDOTS_DATA_DIR}:/data` — the SSD tier (`/data/drops`) and `state.db`;
 - a tmpfs at `/ram` — the RAM tier, sized by `FOURDOTS_RAM_DISK_MB`.
@@ -138,6 +139,30 @@ docker compose up -d --build
 Compose creates a network named `4dots_default`; another container, such as a
 proxy or a tunnel, can join it and reach this one by the name `4dots`. The image
 does not terminate TLS itself.
+
+### TLS between Cloudflare and the server
+
+Use SSL mode **Full (strict)**. In Flexible mode Cloudflare talks to the server
+in plain text. Drops stay encrypted, but the codes and the per-drop secrets pass
+through readable, and together they are enough to open a drop.
+
+The gate uses a free Cloudflare Origin CA certificate. Create the key on the
+server so it never leaves it, and give Cloudflare only the signing request:
+
+```sh
+mkdir -p /etc/4dots-tls && cd /etc/4dots-tls && umask 077
+openssl ecparam -name prime256v1 -genkey -noout -out origin.key
+openssl req -new -key origin.key -subj "/CN=example.com" \
+  -addext "subjectAltName=DNS:example.com,DNS:*.example.com" -out origin.csr
+```
+
+Paste `origin.csr` under SSL/TLS → Origin Server → Create certificate → "I have
+my own private key and CSR", and save the result as `origin.pem` next to it. Put
+your own hostname in `Caddyfile`, start the stack, then switch the mode. Set
+`FOURDOTS_TLS_DIR` to keep the files somewhere else.
+
+Origin CA certificates last up to 15 years and are trusted by Cloudflare only,
+so a browser pointed straight at the server will reject them. That is expected.
 
 ### Without Docker
 
@@ -269,7 +294,8 @@ memory pressure, byte-identical downloads, and recovery).
 | `FOURDOTS_MISS_REFILL_PER_MIN` | `0.5` | How fast the global wrong-code bucket refills. At the default, a full sweep of the 10,000 codes takes longer than a 24-hour drop lives. |
 | `FOURDOTS_TRUSTED_PROXIES` | loopback, private networks and Cloudflare | Comma-separated CIDRs whose `CF-Connecting-IP` / `X-Forwarded-For` headers are believed. Set it to `none` to ignore proxy headers entirely, or to your own proxy's range. A direct client cannot spoof its IP when its address is not in this list. |
 | `FOURDOTS_DATA_DIR` | `./data` | Host directory mounted at `/data` (SSD tier and `state.db`). Read by Compose from `.env`. |
-| `FOURDOTS_PORT` | `8080` | Host port to publish. Put a TLS-terminating proxy in front for HTTPS. |
+| `FOURDOTS_PORT` | `8080` | Port the app itself listens on. Compose publishes the gate on 443 instead. |
+| `FOURDOTS_TLS_DIR` | `/etc/4dots-tls` | Host directory with `origin.pem` and `origin.key` for the gate. Read by Compose from `.env`. |
 | `FOURDOTS_RAM_DISK_MB` | `1024` | Size of the tmpfs mounted at `/ram`. |
 
 If you also want to cut the encryption time itself, the next step would be

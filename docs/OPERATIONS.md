@@ -14,17 +14,17 @@ a checkout of this repository.
 | `/ram` in the container | tmpfs for 10-minute and 1-hour drops. Lost on restart by design. |
 | `public/network-speed.json` | Last status-page measurement. Generated, ignored by git. |
 
-The app listens on `8080` inside the container. `FOURDOTS_PORT` decides the host
-port; the default is `8080`. Terminate TLS in front of it (a reverse proxy or a
-Cloudflare-proxied origin) and keep the origin on plain HTTP if that proxy does
-the TLS work.
+The app listens on `8080` inside the container and publishes nothing. The `gate`
+service publishes `443` with the certificate in `FOURDOTS_TLS_DIR` and passes
+requests on. Cloudflare must be in Full (strict) mode; see
+[SELF-HOSTING.md](SELF-HOSTING.md#tls-between-cloudflare-and-the-server).
 
 ## First deploy
 
 ```sh
 cp .env.example .env
 docker compose up -d --build
-curl -fsS http://127.0.0.1:8080/api/status >/dev/null && echo ok
+docker compose ps      # fourdots should say "healthy"
 ```
 
 Put the published port behind your proxy, point the public hostname at the
@@ -36,7 +36,7 @@ proxy, and check `https://your-host/` and `https://your-host/status`.
 git pull
 docker compose up -d --build
 docker compose ps
-curl -fsS http://127.0.0.1:8080/api/status
+curl -fsS https://your-host/api/status
 ```
 
 A rebuild restarts the container and therefore clears the RAM tier. Codes for
@@ -53,7 +53,7 @@ upgrades on startup, and `state.db` is forward-compatible.
 docker compose logs -f --tail=200 fourdots   # request and sweep logs
 docker stats --no-stream 4dots               # memory and CPU
 docker exec 4dots df -h /ram /data           # tier capacity
-curl -fsS http://127.0.0.1:8080/api/status | python3 -m json.tool
+curl -fsS https://your-host/api/status | python3 -m json.tool
 ```
 
 `/api/status` reports only reachability, tier state and drop counts. It never
@@ -109,7 +109,7 @@ the status page simply omits the measured rates.
 1. `docker compose ps` — is the container up and healthy?
 2. `docker compose logs --tail=200` — look for `sweep error`, tracebacks, or a
    restart loop.
-3. `curl -fsS http://127.0.0.1:8080/api/status` — does the app answer locally?
+3. `curl -fsS https://your-host/api/status` — does the app answer?
 4. If local is healthy but the public host is not, check the proxy or tunnel
    first; the app is the same process either way.
 5. If `state.db` is corrupt, stop the container and restore the last backup.
