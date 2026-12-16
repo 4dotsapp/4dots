@@ -777,9 +777,11 @@ class Handler(BaseHTTPRequestHandler):
     def serve_static(self, path: str) -> None:
         # Keep one URL per document. /faq.html and /index.html resolve to the
         # same bytes as /faq and /, so send the duplicate to the clean URL
-        # instead of letting both get indexed.
-        if path.endswith(".html") and path != "/404.html":
-            clean = path[:-5] or "/"
+        # instead of letting both get indexed. A trailing slash (/faq/) goes the
+        # same way. Extra leading slashes are dropped: "//faq" in a Location
+        # header would mean a host called "faq", not a path.
+        if path != "/" and path != "/404.html" and path.endswith((".html", "/")):
+            clean = "/" + path.strip("/").removesuffix(".html")
             if clean == "/index":
                 clean = "/"
             if self.read_static(clean) is not None:
