@@ -270,6 +270,9 @@
           details.classList.toggle('closing', !opening);
           details.open = true;
           var to = opening ? body.scrollHeight : 0;
+          details.dispatchEvent(new CustomEvent('4dots:resize', {
+            detail: { height: summary.offsetHeight + to },
+          }));
           body.style.overflow = 'hidden';
           animation = body.animate(
             [

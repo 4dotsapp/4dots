@@ -114,8 +114,10 @@ function lensMap(w, h, r) {
   return (cache[key] = canvas.toDataURL());
 }
 
+const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 20;
+
 function build(el, id, filter, image, w, h) {
-  const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 20;
+  const radius = radiusOf(el);
   for (const node of [filter, image]) {
     node.setAttribute('width', w);
     node.setAttribute('height', h);
@@ -241,6 +243,26 @@ export function lens(el) {
     start();
   }
 
+  // A panel about to change height says where it will end up. Fitting the map to
+  // that size now and stretching it on the way there means it is exact when the
+  // motion stops; the ease-out hides the stretch in the first few frames.
+  el.addEventListener('4dots:resize', ({ detail }) => {
+    if (!filter || rootEl.classList.contains('lean')) return;
+    const w = Math.round(el.offsetWidth);
+    const h = Math.round(detail.height);
+    if (!w || !h || (w === width && h === height)) return;
+    width = w;
+    height = h;
+    const href = lensMap(w, h, radiusOf(el));
+    const show = () => {
+      if (w === width && h === height) image.setAttribute('href', href);
+    };
+    // Decode first: a map that is still loading bends nothing for a frame.
+    const ready = new Image();
+    ready.src = href;
+    ready.decode().then(show, show);
+  });
+
   new ResizeObserver(() => {
     // ResizeObserver reports every observed element once on observe(); that
     // first notice must not bypass the idle, in-viewport start above.
@@ -252,10 +274,11 @@ export function lens(el) {
       update(false);
       return;
     }
+    // Always follow the element, so the last frame of a transition lands on the
+    // exact size. Rebuild the map only if that size was not announced.
+    update(true);
+    clearTimeout(timer);
     if (w !== width || h !== height) {
-      // Stretch the existing filter while a transition runs; rebuild once it settles.
-      update(true);
-      clearTimeout(timer);
       timer = setTimeout(() => update(false), 160);
     }
   }).observe(el);

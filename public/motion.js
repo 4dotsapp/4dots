@@ -5,10 +5,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 export const prefersReducedMotion = () => reducedMotion.matches;
 
-// Devices that can't keep up get a lighter mode: the background digits stop
-// drifting, motion blur and edge refraction switch off, and glass becomes a
-// solid fill. It starts after two view changes in a row run below
-// about 40 fps, and the device remembers it for a month.
+// Devices that can't keep up step down in two stages, each after two view changes
+// in a row below about 30 fps. First ("swift") panels stop bending the backdrop
+// while they move. If that is still too slow ("lite"), the background digits stop
+// drifting, motion blur and refraction switch off, and glass becomes a solid fill.
 const LITE_KEY = '4dots:lite';
 const LITE_DAYS = 30;
 let lite = document.documentElement.classList.contains('lite');
@@ -31,9 +31,18 @@ try {
 export function judgeFrames(times) {
   if (lite) return;
   const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
-  const slow = gaps.length < 2 || gaps[gaps.length >> 1] > 25;
+  const slow = gaps.length < 2 || gaps[gaps.length >> 1] > 34;
   strikes = slow ? strikes + 1 : 0;
-  if (strikes >= 2) enableLite();
+  if (strikes < 2) return;
+  // First stop bending the glass while it moves; give up on glass altogether
+  // only if that was not enough.
+  const root = document.documentElement.classList;
+  if (root.contains('swift')) {
+    enableLite();
+  } else {
+    root.add('swift');
+    strikes = 0;
+  }
 }
 
 export const ease = {

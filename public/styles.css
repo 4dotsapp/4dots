@@ -253,17 +253,15 @@ h2 {
   display: none;
 }
 
-/* A row that is resizing (an accordion opening or closing) swaps the lens for
-   the cheap blur: the SVG filter would otherwise be re-rendered on every frame
-   of the height animation. */
-.glass.animating {
+/* A panel that is resizing keeps its lens (.lensed, set by lens.js, which fits
+   the map to the new size as it moves). Without a lens it keeps the plain blur. */
+.glass.animating:not(.lensed) {
   -webkit-backdrop-filter: blur(2px) saturate(160%) !important;
   backdrop-filter: blur(2px) saturate(160%) !important;
 }
 
-/* A surface that has its lens is clear at rest, so it stays clear here too: the
-   blur would flash on and off around the animation. Same saturation as the lens. */
-.glass.lensed.animating {
+/* Transitions ran slow here (see judgeFrames): clear, unbent glass while moving. */
+.swift .glass.lensed.animating {
   -webkit-backdrop-filter: saturate(145%) !important;
   backdrop-filter: saturate(145%) !important;
 }
@@ -395,13 +393,12 @@ h2 {
     filter: var(--lens, none);
   }
 
-  /* While a row resizes, use the light blur fallback over the real backdrop
-     rather than re-filtering the lens copy on every animation frame. */
-  html.lens-moz .glass.animating {
+  /* A row without its lens yet resizes over the real, lightly blurred backdrop. */
+  html.lens-moz .glass.animating:not(.lensed) {
     background: rgb(255 255 255 / 0.03);
   }
 
-  html.lens-moz .glass.animating::after {
+  html.lens-moz .glass.animating:not(.lensed)::after {
     display: none;
   }
 

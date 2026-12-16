@@ -132,11 +132,13 @@ function transition(next, axis = 'y', dir = 1) {
   prev?.classList.remove('active');
   next.classList.add('active');
   const endHeight = viewport.offsetHeight;
+  const cardHeight = card.offsetHeight;
   if (!prev || prefersReducedMotion()) return Promise.resolve();
 
   prev.classList.add('leaving');
   prev.inert = true;
   card.classList.add('animating');
+  card.dispatchEvent(new CustomEvent('4dots:resize', { detail: { height: cardHeight } }));
   const travel = axis === 'x' ? Math.min(viewport.clientWidth * 0.3, 140) : 22;
   const releaseBackdrop = holdBackdrop();
   const outBlur = motionBlur(prev, axis, { strength: 0.35, max: 12 });
