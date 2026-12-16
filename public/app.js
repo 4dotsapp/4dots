@@ -1,6 +1,6 @@
 import { bundle, unbundle, seal, unseal } from './crypto.js';
 import { describe, incomplete, rescue } from './files.js';
-import { ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
+import { buzz, ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
 import { liquidSlider } from './slider.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -283,8 +283,10 @@ async function addIncomplete(file, hint) {
   refreshCompose();
   const whole = await rescue(file, hint).catch(() => null);
   state.reading--;
-  if (whole) addReady([whole]);
-  else {
+  if (whole) {
+    buzz('tick');
+    addReady([whole]);
+  } else {
     refreshCompose();
     toast('That file arrived empty. Try again in a moment, or use Add files.', 'error');
   }
@@ -582,6 +584,7 @@ function watchDrop(drop) {
     if (data.opened) {
       report(drop.burn ? 'Opened and deleted' : 'Opened', drop.burn);
       toast('Your drop was opened');
+      buzz('success');
     } else if (res?.status === 404 && Date.now() < drop.expiresAt) {
       report('No longer on the server', true);
     } else {
@@ -609,6 +612,7 @@ async function revoke(button) {
   const label = $('span', button);
   if (!revokeArmed) {
     label.textContent = 'Tap again to delete';
+    buzz('warn');
     revokeArmed = setTimeout(() => {
       revokeArmed = 0;
       label.textContent = 'Delete now';
@@ -673,6 +677,7 @@ function clearPinError() {
 }
 
 function pinError(message) {
+  buzz('error');
   pin.classList.add('error');
   pinMsg.textContent = message;
   if (!prefersReducedMotion()) {
@@ -716,6 +721,7 @@ pinInputs.forEach((input, i) => {
       input.classList.toggle('filled', Boolean(input.value));
       if (input.value) {
         popDigit(input);
+        buzz('tick');
         if (i < 3) pinInputs[i + 1].focus();
       }
     }
@@ -800,6 +806,7 @@ async function receive(code) {
     const pendingImages = renderResult(contents, { burn, expiresAt });
     setPin('');
     clearPinError();
+    buzz('success');
     await go('receive', 'result');
     revealImages(pendingImages);
   } catch (err) {
@@ -1179,6 +1186,7 @@ let toastTimer = 0;
 let toastRun = 0;
 
 function toast(message, tone = 'ok') {
+  if (tone === 'error') buzz('error');
   const run = ++toastRun;
   toastEl.replaceChildren(icon(tone === 'error' ? 'alert' : 'check'), h('span', {}, message));
   toastEl.className = `toast glass ${tone}`;

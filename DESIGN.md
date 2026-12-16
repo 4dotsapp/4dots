@@ -540,6 +540,10 @@ Each digit reel spins a 30-digit strip down to its target over `950 + 170 × i` 
 
 JavaScript tweens jump straight to the end and springs snap. Loading spinners keep turning so progress stays visible.
 
+### Haptics
+
+Touch devices that allow it get short buzzes: a 10 ms tick for every control, a notch for each option passed while dragging, a slightly longer one as each digit of a code lands, and distinct patterns for success, warning and error (`buzz()` in `motion.js`, the general tick in `theme.js`). Nothing under reduced motion or with a mouse. iPhones offer no web API for it.
+
 ---
 
 ## 10. Keeping it smooth

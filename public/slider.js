@@ -2,7 +2,7 @@
 // press makes it swell, a drag pulls it along under the finger (stretching with
 // speed and resisting past the ends), and a release lets it settle on the
 // nearest option with a little overshoot. Taps and keys keep working as before.
-import { motionBlur, prefersReducedMotion } from './motion.js';
+import { buzz, motionBlur, prefersReducedMotion } from './motion.js';
 
 const DRAG_THRESHOLD = 4;
 const SWELL = 1.1;
@@ -166,7 +166,12 @@ export function liquidSlider(track, thumb, items, onSelect, initial = 0) {
     if (left + w > max) left = max - w + rubber(left + w - max, w);
     x.target = left;
     width.target = w;
-    light(nearest(left + w / 2));
+    const over = nearest(left + w / 2);
+    if (over !== press.over) {
+      if (press.over !== undefined) buzz('tick'); // a notch for every option passed
+      press.over = over;
+    }
+    light(over);
     animate();
   }
 

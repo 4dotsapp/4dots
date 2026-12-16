@@ -27,6 +27,23 @@ try {
   if (since && Date.now() - since < LITE_DAYS * 86_400_000) enableLite(since);
 } catch {}
 
+// Short buzzes for phones that allow them (Android; iPhones have no web API).
+// The plain tick for every button lives in theme.js, which all pages share.
+const BUZZ = {
+  tick: 10,
+  land: 14,
+  success: [14, 70, 26],
+  warn: [24, 50, 24],
+  error: [36, 60, 36, 60, 50],
+};
+
+export function buzz(name) {
+  if (prefersReducedMotion() || !matchMedia('(pointer: coarse)').matches) return;
+  try {
+    navigator.vibrate?.(BUZZ[name]);
+  } catch { /* blocked by the browser: nothing to feel */ }
+}
+
 /** Judges how smoothly an animation ran from its frame timestamps. */
 export function judgeFrames(times) {
   if (lite) return;
@@ -175,6 +192,7 @@ export function rollDigits(reels, code) {
     }, ease.linear).then(() => {
       blur.release();
       release();
+      buzz(i === reels.length - 1 ? 'success' : 'land');
     });
   }));
 }

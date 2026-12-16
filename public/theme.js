@@ -303,6 +303,16 @@
     }
   }
 
+  /* ---- a short tick under the finger on every control, where the phone allows it ---- */
+  function initTicks() {
+    if (!navigator.vibrate || !matchMedia('(pointer: coarse)').matches) return;
+    document.addEventListener('click', function (event) {
+      if (reduce.matches || !event.target.closest) return;
+      var control = event.target.closest('button, summary, a, .btn, [role="button"], input[type="checkbox"]');
+      if (control) navigator.vibrate(10);
+    }, true);
+  }
+
   /* ---- pointer sheen on every glass surface ---- */
   function initSheen() {
     if (!matchMedia('(hover: hover)').matches || reduce.matches || root.classList.contains('lite')
@@ -381,6 +391,7 @@
     initTheme();
     initAccordions();
     initSheen();
+    initTicks();
     initTypingPause();
     probeFrames();
   }
