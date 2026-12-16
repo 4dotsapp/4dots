@@ -116,6 +116,7 @@ Endpoints (identical to the Worker):
 | `PUT` | `/api/drops/{code}/parts/{n}` | header `x-reservation`, `Content-Length` required, body must start with `NMB2` |
 | `POST` | `/api/drops/{code}/commit` | header `x-reservation`, body `{ttl, burn, parts}` |
 | `GET` | `/api/drops/{code}` | streams the ciphertext back, headers `x-drop-pepper`, `x-drop-burn`, `x-drop-expires-at` |
+| `GET` | `/api/drops/{code}/receipt` | header `x-revoke-token`, returns `{opened}`; 404 once the drop is gone |
 | `DELETE` | `/api/drops/{code}` | header `x-revoke-token` |
 
 ## 4. Running it

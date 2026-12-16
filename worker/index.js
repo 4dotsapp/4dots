@@ -63,6 +63,9 @@ async function route(request, env, ctx, url) {
   if ((match = path.match(/^\/api\/drops\/(\d{4})\/commit$/)) && method === 'POST') {
     return commit(request, registry, match[1], maxBytes);
   }
+  if ((match = path.match(/^\/api\/drops\/(\d{4})\/receipt$/)) && method === 'GET') {
+    return json(200, unwrap(await registry.receipt(match[1], request.headers.get('x-revoke-token') ?? '')));
+  }
   if (path === '/api/admin/takedown' && method === 'POST') {
     return takedown(request, env, registry, ip);
   }

@@ -75,6 +75,7 @@ The nimbo key can list, overwrite and delete everything in your storage, so it n
 | `PUT /api/drops/:code/parts/:n` | Upload one part of the ciphertext (`x-reservation` header), streamed to nimbo |
 | `POST /api/drops/:code/commit` | Finish the upload: `{ ttl, burn, parts }`. Returns the expiry and a revoke token |
 | `GET /api/drops/:code` | Stream the whole ciphertext back. Burn-after-reading drops are deleted after delivery |
+| `GET /api/drops/:code/receipt` | Tells the sender whether the drop was opened (`x-revoke-token`) |
 | `DELETE /api/drops/:code` | The sender deletes early with the revoke token (`x-revoke-token`) |
 | `POST /api/admin/takedown` | Deletes a reported drop: `{ code }` with `Authorization: Bearer <ADMIN_TOKEN>`. The private page at `/admin` does this for you |
 

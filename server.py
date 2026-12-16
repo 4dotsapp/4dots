@@ -223,7 +223,13 @@ class Store:
                    committed INTEGER DEFAULT 0)"""
         )
         self._migrate_schema()
+        # A burn drop is marked opened only while it is being delivered. If the
+        # server stopped halfway, nobody has it yet, so let it be opened again.
+        self.db.execute("UPDATE drops SET opened=0 WHERE burn=1")
         self.db.commit()
+        # Burned drops whose sender may still ask "was it opened?": the hash of
+        # the sender's token -> when the drop would have expired. Memory only.
+        self.receipts = {}
         self.rate = {}
         self.rate_lock = threading.Lock()
         self._rate_hits = 0
@@ -463,6 +469,46 @@ class Store:
             self.db.execute("UPDATE drops SET opened=1 WHERE code=?", (code,))
             self.db.commit()
 
+    def claim_burn(self, code: str) -> bool:
+        """Lock a burn drop to one reader. False if somebody is already reading it."""
+        with self.lock:
+            claimed = self.db.execute(
+                "UPDATE drops SET opened=1 WHERE code=? AND burn=1 AND opened=0", (code,)).rowcount
+            self.db.commit()
+            return claimed == 1
+
+    def finish_burn(self, code: str, revoke_hash: str, delivered: bool) -> None:
+        """Delete a burn drop that arrived whole; put back one that did not.
+
+        A slow download can outlive its drop, and the code may belong to somebody
+        else by then. The token hash makes sure this is still the same drop.
+        """
+        with self.lock:
+            row = self.db.execute(
+                "SELECT expires_at FROM drops WHERE code=? AND revoke_hash=?",
+                (code, revoke_hash)).fetchone()
+            if not row:
+                return
+            if delivered:
+                self.receipts[revoke_hash] = row[0] or 0
+                self.delete(code)
+            else:
+                self.db.execute("UPDATE drops SET opened=0 WHERE code=?", (code,))
+                self.db.commit()
+
+    def receipt(self, code: str, revoke_token: str):
+        """Whether the sender's drop was opened: True, False, or None if it is gone."""
+        token_hash = sha256_text(revoke_token)
+        with self.lock:
+            if token_hash in self.receipts:
+                return True
+            row = self.db.execute(
+                "SELECT revoke_hash, opened, burn FROM drops WHERE code=?", (code,)).fetchone()
+        if not row or not row[0] or not hmac.compare_digest(row[0], token_hash):
+            return None
+        # opened on a burn drop that still exists only means it is being read.
+        return bool(row[1]) and not row[2]
+
     def delete(self, code: str) -> None:
         with self.lock:
             row = self.db.execute("SELECT parts FROM drops WHERE code=?", (code,)).fetchone()
@@ -543,6 +589,7 @@ class Store:
         moved = 0
         ram_low = not self.ram_ok()
         with self.lock:
+            self.receipts = {key: until for key, until in self.receipts.items() if until > now}
             rows = self.db.execute(
                 "SELECT code, expires_at, committed, created_at, ttl, tier, parts FROM drops"
             ).fetchall()
@@ -1017,14 +1064,25 @@ class Handler(BaseHTTPRequestHandler):
         if match and method == "POST":
             return self.commit(match.group(1))
 
+        match = re.fullmatch(r"/api/drops/(\d{4})/receipt", path)
+        if match and method == "GET":
+            # Not counted as a wrong code: the token is far too long to guess, and
+            # a sender's page that keeps asking must not use up the shared budget.
+            opened = store.receipt(match.group(1), self.headers.get("x-revoke-token", ""))
+            if opened is None:
+                raise ApiError(404, "That drop is gone.")
+            return self.json(200, {"opened": opened})
+
         match = re.fullmatch(r"/api/drops/(\d{4})", path)
         if match:
             code = match.group(1)
             if method == "GET":
                 return self.open_drop(code)
             if method == "DELETE":
+                # One answer for "wrong token" and "no such drop": telling them
+                # apart would let anyone test which codes are in use.
                 if not store.revoke(code, self.headers.get("x-revoke-token", "")):
-                    raise ApiError(403, "That delete link is not valid.")
+                    raise ApiError(404, "Nothing to delete. The drop is already gone.")
                 self.send_response(204)
                 for key, value in SECURITY_HEADERS.items():
                     self.send_header(key, value)
@@ -1139,32 +1197,31 @@ class Handler(BaseHTTPRequestHandler):
         row = store.drop(code)
         if not row:
             self._wrong_code(store, ip)
-        _, pepper, parts_json, tier, ttl, burn, expires_at, _, committed, opened = row
+        _, pepper, parts_json, tier, ttl, burn, expires_at, revoke_hash, committed, _ = row
         if not committed:
             self._wrong_code(store, ip)
         if expires_at and expires_at < int(time.time() * 1000):
             store.delete(code)
             self._wrong_code(store, ip)
-        if opened and burn:
+        if burn and not store.claim_burn(code):
             self._wrong_code(store, ip)
 
         parts = store._parts(parts_json)
         ordered = [parts[str(i)] for i in range(len(parts)) if str(i) in parts]
         total = sum(int(part.get("size", 0)) for part in ordered)
 
-        self.send_response(200)
-        self.send_header("content-type", "application/octet-stream")
-        self.send_header("content-length", str(total))
-        self.send_header("x-drop-pepper", pepper)
-        self.send_header("x-drop-burn", "1" if burn else "0")
-        self.send_header("x-drop-expires-at", str(expires_at or 0))
-        self.send_header("x-drop-tier", tier or TIER_SSD)
-        for key, value in SECURITY_HEADERS.items():
-            self.send_header(key, value)
-        self.end_headers()
-
         delivered = 0
         try:
+            self.send_response(200)
+            self.send_header("content-type", "application/octet-stream")
+            self.send_header("content-length", str(total))
+            self.send_header("x-drop-pepper", pepper)
+            self.send_header("x-drop-burn", "1" if burn else "0")
+            self.send_header("x-drop-expires-at", str(expires_at or 0))
+            self.send_header("x-drop-tier", tier or TIER_SSD)
+            for key, value in SECURITY_HEADERS.items():
+                self.send_header(key, value)
+            self.end_headers()
             for part in ordered:
                 path = store.tier_dir(part.get("tier", TIER_SSD)) / part["name"]
                 with open(path, "rb") as fh:
@@ -1176,11 +1233,13 @@ class Handler(BaseHTTPRequestHandler):
                         delivered += len(chunk)
         except (BrokenPipeError, ConnectionResetError):
             pass
-        store.mark_opened(code)
-        # A burn drop only disappears once the whole payload actually reached the
-        # client; a half-finished download leaves it in place.
-        if burn and delivered == total:
-            store.delete(code)
+        finally:
+            # A burn drop only disappears once the whole payload was sent; a
+            # half-finished download leaves it in place to try again.
+            if burn:
+                store.finish_burn(code, revoke_hash, delivered == total)
+            elif delivered == total:
+                store.mark_opened(code)
 
 
 class Server(ThreadingHTTPServer):

@@ -119,6 +119,58 @@ try:
     st, body, _ = call(f"/api/drops/{info['code']}")
     check("second read is gone", st == 404, st)
 
+    print("\n=== burn: one reader, and only once it arrived ===")
+    import socket
+    import threading
+    big = b"NMB2" + os.urandom(24 * 1024 * 1024)
+    info = create(3600)
+    upload(info["code"], info["reservation"], [big])
+    st, body, _ = commit(info["code"], info["reservation"], 3600, True, 1)
+    sender = json.loads(body)["revokeToken"]
+
+    def receipt(token_value):
+        st, body, _ = call(f"/api/drops/{info['code']}/receipt", None, "GET",
+                           {"x-revoke-token": token_value, "x-forwarded-for": "10.1.0.7"})
+        return st, json.loads(body).get("opened")
+
+    check("the sender sees it is unopened", receipt(sender) == (200, False), receipt(sender))
+    check("a wrong token learns nothing", receipt("wrong")[0] == 404)
+    sock = socket.create_connection(("127.0.0.1", 8093), timeout=10)
+    sock.sendall(f"GET /api/drops/{info['code']} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+    sock.recv(1024)  # the download has started and now stalls
+    st, _, _ = call(f"/api/drops/{info['code']}", None, "GET", {"x-forwarded-for": "10.1.0.8"})
+    check("a second reader is refused meanwhile", st == 404, st)
+    check("a download in progress is not 'opened'", receipt(sender) == (200, False))
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b"\x01\0\0\0\0\0\0\0")
+    sock.close()  # the reader loses the connection
+    for _ in range(50):
+        time.sleep(0.1)
+        st, body, _ = call(f"/api/drops/{info['code']}", None, "GET", {"x-forwarded-for": "10.1.0.9"})
+        if st == 200:
+            break
+    check("an interrupted download can be retried", st == 200 and body == big, st)
+    for _ in range(20):
+        if receipt(sender) == (200, True):
+            break
+        time.sleep(0.1)
+    check("the sender sees it was opened", receipt(sender) == (200, True), receipt(sender))
+    st, _, _ = call(f"/api/drops/{info['code']}", None, "DELETE",
+                    {"x-revoke-token": sender, "x-forwarded-for": "10.1.0.7"})
+    check("deleting an opened drop says it is gone", st == 404, st)
+
+    info = create(3600)
+    upload(info["code"], info["reservation"], [big])
+    commit(info["code"], info["reservation"], 3600, True, 1)
+    got = []
+    readers = [threading.Thread(target=lambda n=n: got.append(call(
+        f"/api/drops/{info['code']}", None, "GET", {"x-forwarded-for": f"10.1.1.{n}"})[0]))
+        for n in range(6)]
+    for reader in readers:
+        reader.start()
+    for reader in readers:
+        reader.join()
+    check("of six readers at once, one gets it", sorted(got) == [200] + [404] * 5, got)
+
     print("\n=== revoke ===")
     info = create(3600)
     upload(info["code"], info["reservation"], [b"NMB2" + b"y" * 1024])
@@ -126,7 +178,7 @@ try:
     token = json.loads(body)["revokeToken"]
     st, _, _ = call(f"/api/drops/{info['code']}", None, "DELETE",
                     {"x-revoke-token": "wrong", "x-forwarded-for": "10.1.0.2"})
-    check("a wrong revoke token is refused", st == 403, st)
+    check("a wrong revoke token is refused", st == 404, st)
     st, _, _ = call(f"/api/drops/{info['code']}", None, "DELETE",
                     {"x-revoke-token": token, "x-forwarded-for": "10.1.0.2"})
     check("the sender can revoke", st == 204, st)

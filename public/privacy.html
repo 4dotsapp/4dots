@@ -152,7 +152,7 @@
       <h2>What we handle, and why</h2>
       <ul>
         <li><strong>Encrypted drops</strong>, so the recipient can download them later.</li>
-        <li><strong>Drop details</strong>: each drop’s size, when it was created and expires, whether it burns after reading, and a fingerprint of the token that lets the sender delete it early. We need these to deliver and delete drops.</li>
+        <li><strong>Drop details</strong>: each drop’s size, when it was created and expires, whether it burns after reading, whether it has been opened, and a fingerprint of the token that lets the sender delete it early. We need these to deliver and delete drops, and to tell the sender, on the page that made the drop, when it was opened.</li>
         <li><strong>IP addresses</strong>, counted briefly to limit how many drops one address can create and how many wrong codes it can try. This is what stops codes from being guessed.</li>
         <li><strong>Technical logs</strong>: our hosting provider keeps short-lived records of requests and errors, which can include IP addresses and browser details, so we can run and fix the service.</li>
         <li><strong>Emails you send us</strong>: your address and message, used only to reply.</li>
@@ -161,7 +161,7 @@
 
       <h2>How long we keep it</h2>
       <ul>
-        <li><strong>Drops:</strong> until they expire, are opened with burn after reading, or are deleted by the sender. The stored data is deleted straight after. There are no backups.</li>
+        <li><strong>Drops:</strong> until they expire, are opened with burn after reading, or are deleted by the sender. The stored data is deleted straight after. For a burned drop, the fact that it was opened and the token’s fingerprint stay in the server’s memory until the drop would have expired. There are no backups.</li>
         <li><strong>Unfinished uploads:</strong> deleted 15 minutes after the last activity.</li>
         <li><strong>Rate-limit counters:</strong> they reset after 10 minutes and are deleted within an hour.</li>
         <li><strong>Technical logs:</strong> a few days.</li>
@@ -191,7 +191,7 @@
       <h2>Changes</h2>
       <p>If this policy changes, we’ll update this page and the date below.</p>
 
-      <p class="updated">Last updated 16 December 2026</p>
+      <p class="updated">Last updated 17 December 2026</p>
     </main>
 
     <footer class="foot reveal d4">

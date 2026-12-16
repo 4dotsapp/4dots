@@ -3,7 +3,8 @@
 // queue of nimbo files to delete. Its alarm expires drops and works the queue.
 //
 // Storage keys: r:<code> reservation, d:<code> drop, l:<kind>:<ip> rate limit,
-// q:<file> pending deletion, meta:folder whether the nimbo folder exists.
+// q:<file> pending deletion, o:<token hash> a burned drop its sender may still
+// ask about, meta:folder whether the nimbo folder exists.
 import { DurableObject } from 'cloudflare:workers';
 import { nimbo } from './nimbo.js';
 
@@ -101,6 +102,7 @@ export class Registry extends DurableObject {
     let next = this.#has('q:') ? now + queueDelay : Infinity;
     for (const [, r] of this.kv.list({ prefix: 'r:' })) next = Math.min(next, r.expires);
     for (const [, d] of this.kv.list({ prefix: 'd:' })) next = Math.min(next, d.expiresAt);
+    for (const [, until] of this.kv.list({ prefix: 'o:' })) next = Math.min(next, until);
     if (this.#has('l:')) next = Math.min(next, now + 30 * 60_000);
     if (next === Infinity) return;
     next = Math.max(next, now + 1000);
@@ -112,6 +114,7 @@ export class Registry extends DurableObject {
     const now = Date.now();
     for (const [key, r] of [...this.kv.list({ prefix: 'r:' })]) if (r.expires <= now) this.#abandon(key.slice(2), r);
     for (const [key, d] of [...this.kv.list({ prefix: 'd:' })]) if (d.expiresAt <= now) this.#retire(key.slice(2), d);
+    for (const [key, until] of [...this.kv.list({ prefix: 'o:' })]) if (until <= now) this.kv.delete(key);
     for (const [key, e] of [...this.kv.list({ prefix: 'l:' })]) if (e.resetAt <= now) this.kv.delete(key);
 
     const store = nimbo(this.env);
@@ -227,6 +230,9 @@ export class Registry extends DurableObject {
       openId = randomHex(8);
       drop.opening = { id: openId, at: now };
       this.kv.put(`d:${code}`, drop);
+    } else if (!drop.opened) {
+      drop.opened = true;
+      this.kv.put(`d:${code}`, drop);
     }
     return { parts: drop.parts, burn: drop.burn, expiresAt: drop.expiresAt, openId };
   }
@@ -235,6 +241,7 @@ export class Registry extends DurableObject {
     const drop = this.kv.get(`d:${code}`);
     if (!drop || !drop.burn || drop.opening?.id !== openId) return { ok: true };
     if (delivered) {
+      this.kv.put(`o:${drop.revokeHash}`, drop.expiresAt);
       this.#retire(code, drop);
       await this.#schedule();
     } else {
@@ -242,6 +249,20 @@ export class Registry extends DurableObject {
       this.kv.put(`d:${code}`, drop);
     }
     return { ok: true };
+  }
+
+  /**
+   * Tells the sender whether a drop was opened. Not counted as a wrong code: the
+   * token is too long to guess, and a waiting page must not lock its own IP out.
+   */
+  async receipt(code, token) {
+    const hash = await sha256(String(token));
+    if (this.kv.get(`o:${hash}`) > Date.now()) return { opened: true };
+    const drop = this.kv.get(`d:${code}`);
+    if (!drop || drop.expiresAt <= Date.now() || !sameString(drop.revokeHash, hash)) {
+      return fail(404, 'That drop is gone.');
+    }
+    return { opened: Boolean(drop.opened) };
   }
 
   /** Removes a drop for a takedown or abuse report, without the sender's revoke token. */
