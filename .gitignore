@@ -27,3 +27,7 @@ credentials.json
 *.pem
 *.key
 cloudflared/
+
+# Local backups and hand-edited config copies
+backups/
+*.bak*

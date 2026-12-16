@@ -24,6 +24,24 @@ services:
         tmpfs:
           size: ${FOURDOTS_RAM_DISK_MB:-1024}m
           mode: 0700
+    # No published ports: the gate service below is the only public entry.
+    # (Direct-IP traffic on port 80 is rejected there unless Host is 4dots.app.)
+
+  # Public gate on port 80. TLS terminates at Cloudflare; this only filters by
+  # Host so the raw VPS IP does not reveal what runs here.
+  gate:
+    image: caddy:2-alpine
+    container_name: 4dots-gate
+    restart: unless-stopped
+    depends_on:
+      fourdots:
+        condition: service_healthy
     ports:
-      # Publish 8080 by default. Set FOURDOTS_PORT=80 when TLS terminates upstream.
-      - "${FOURDOTS_PORT:-8080}:8080"
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
