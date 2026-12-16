@@ -156,6 +156,7 @@ Numbers that change (sizes, countdowns, codes) always use `font-variant-numeric:
 - **Safe areas:** padding is `max(18px, env(safe-area-inset-top))` at the top and `max(36px, env(safe-area-inset-bottom))` at the bottom, with `viewport-fit=cover` in the viewport meta.
 - **Spacing scale:** 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24 px. Most gaps are 8–14 px inside components and 20 px between them.
 - **Breakpoints:** `440px` (phones: tighter paddings, `--cell: 80px`) and `360px` (small phones: `--cell: 70px`). Above them, `--cell: 92px`.
+- **Fit to the window (720px and up):** the page is scaled with `zoom` from the viewport, which already excludes browser tabs and toolbars. `--fit` is the scale at which the header, headline and send card exactly fill the first screen. Below 1 the homepage follows it down to 0.77 so the card is never cut off; above 1 it grows at under half that rate, up to 1.7, so a large monitor gets a comfortable page rather than an oversized one. Reading pages grow the same way but never go below 1.
 
 | Radius | Used for |
 | --- | --- |
