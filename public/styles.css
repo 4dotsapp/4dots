@@ -1160,82 +1160,111 @@ label.option {
   animation: sweep 1.1s var(--out) infinite;
 }
 
-/* Whose connection sets the pace: opens under the bar once there is a rate. */
-.speed {
-  display: grid;
-  grid-template-rows: 0fr;
-  width: 100%;
-  opacity: 0;
-  transition: grid-template-rows 0.45s var(--out), opacity 0.45s var(--out);
-}
-
-.speed.on {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.speed-in {
-  min-height: 0;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.speed-row {
-  display: grid;
-  grid-template-columns: 46px 1fr 74px;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  color: var(--text-2);
-  text-align: left;
-}
-
-.speed-row:first-child {
-  margin-top: 18px;
-}
-
-.speed-row[hidden] {
+/* Whose connection sets the pace: once there is a rate, the loader and bar give
+   way to a pipe with the drop flowing through it. */
+.flow,
+.progress-pct {
   display: none;
 }
 
-.speed-row i {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--fill-2);
+.progress.flowing {
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  justify-items: start;
+  padding: 4px 2px 2px;
 }
 
-.speed-row i::before {
-  content: "";
+.flowing .dot-loader,
+.flowing .progress-sub {
+  display: none;
+}
+
+/* Still there for screen readers. */
+.flowing .bar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.flowing .progress-title,
+.flowing .progress-pct {
   display: block;
-  width: calc(var(--p, 0) * 100%);
-  height: 100%;
-  border-radius: inherit;
-  background: var(--text-2);
-  transition: width 0.5s var(--out), background-color 0.3s;
-}
-
-.speed-row.slower {
-  color: var(--text);
-}
-
-.speed-row.slower i::before {
-  background: var(--accent);
-}
-
-.speed-rate {
-  text-align: right;
+  font: 660 20px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.speed-verdict {
-  margin: 12px 0 0;
-  color: var(--text-2);
+.flowing .flow {
+  display: block;
+  grid-column: 1 / -1;
+  width: 100%;
+  animation: flow-in 0.6s var(--out) backwards;
 }
 
-.speed-verdict:empty {
-  display: none;
+@keyframes flow-in {
+  from { opacity: 0; }
+}
+
+.flow canvas {
+  display: block;
+  width: 100%;
+  height: 112px;
+  margin: 14px 0 12px;
+  color: var(--text);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.flow-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.flow-ends p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: left;
+}
+
+.flow-ends p:last-child {
+  text-align: right;
+}
+
+.flow-ends span {
+  display: block;
+}
+
+.flow-ends b {
+  color: var(--text);
+  font: 660 22px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.4s;
+}
+
+.flow-ends small {
+  margin-left: 4px;
+  font-size: 13px;
+}
+
+.flow-ends small:empty {
+  margin: 0;
+}
+
+.flow-ends .slow b {
+  color: var(--accent);
+}
+
+.flow-verdict {
+  min-height: 1.4em;
+  margin: 14px 0 2px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 @keyframes sweep {

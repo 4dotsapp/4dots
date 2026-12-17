@@ -244,14 +244,16 @@
           <div class="progress">
             <div class="dot-loader" aria-hidden="true"><span></span><span></span><span></span><span class="hot"></span></div>
             <h2 class="progress-title">Reserving a code</h2>
+            <span class="progress-pct" aria-hidden="true"></span>
             <p class="progress-sub">&nbsp;</p>
             <div class="bar indeterminate" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><span></span></div>
-            <div class="speed" aria-live="off">
-              <div class="speed-in">
-                <div class="speed-row" data-side="you"><span>You</span><i></i><span class="speed-rate"></span></div>
-                <div class="speed-row" data-side="server"><span>4dots</span><i></i><span class="speed-rate"></span></div>
-                <p class="speed-verdict"></p>
+            <div class="flow" aria-live="off">
+              <canvas aria-hidden="true"></canvas>
+              <div class="flow-ends">
+                <p data-side="you"><span>You</span><b></b><small></small></p>
+                <p data-side="server"><span>4dots</span><b></b><small></small></p>
               </div>
+              <p class="flow-verdict"></p>
             </div>
           </div>
         </section>
@@ -308,14 +310,16 @@
           <div class="progress">
             <div class="dot-loader" aria-hidden="true"><span></span><span></span><span></span><span class="hot"></span></div>
             <h2 class="progress-title">Finding your drop</h2>
+            <span class="progress-pct" aria-hidden="true"></span>
             <p class="progress-sub">&nbsp;</p>
             <div class="bar indeterminate" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><span></span></div>
-            <div class="speed" aria-live="off">
-              <div class="speed-in">
-                <div class="speed-row" data-side="you"><span>You</span><i></i><span class="speed-rate"></span></div>
-                <div class="speed-row" data-side="server"><span>4dots</span><i></i><span class="speed-rate"></span></div>
-                <p class="speed-verdict"></p>
+            <div class="flow" aria-live="off">
+              <canvas aria-hidden="true"></canvas>
+              <div class="flow-ends">
+                <p data-side="server"><span>4dots</span><b></b><small></small></p>
+                <p data-side="you"><span>You</span><b></b><small></small></p>
               </div>
+              <p class="flow-verdict"></p>
             </div>
           </div>
         </section>

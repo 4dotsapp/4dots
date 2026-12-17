@@ -2,7 +2,7 @@ import { bundle, unbundle, seal, unseal } from './crypto.js';
 import { describe, incomplete, rescue } from './files.js';
 import { buzz, ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
 import { liquidSlider } from './slider.js';
-import { speedMeter } from './speed.js';
+import { resetSpeed, speedMeter } from './speed.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TABS = ['send', 'receive'];
@@ -399,6 +399,7 @@ function setProgress(tab, { title, sub, pct } = {}) {
   if (pct !== undefined) {
     const bar = $('.bar', root);
     bar.classList.toggle('indeterminate', pct === null);
+    $('.progress-pct', root).textContent = pct === null ? '' : `${Math.round(pct * 100)}%`;
     if (pct === null) {
       bar.removeAttribute('aria-valuenow');
     } else {
@@ -469,7 +470,7 @@ async function send() {
   const burn = burnToggle.checked;
   const { ttl } = state;
 
-  $('.speed', views['send-progress']).classList.remove('on');
+  resetSpeed(views['send-progress']);
   let meter;
   setProgress('send', { title: 'Reserving a code', sub: 'Picking a free four-digit slot', pct: null });
   go('send', 'progress');
@@ -486,7 +487,7 @@ async function send() {
       setProgress('send', { sub: `${Math.round(p * 100)}% · AES-256-GCM, keyed by your code`, pct: p });
     });
     setProgress('send', { title: 'Uploading', sub: '0% · only ciphertext leaves this device', pct: 0 });
-    meter = speedMeter($('.speed', views['send-progress']), 'receive', tier);
+    meter = speedMeter(views['send-progress'], 'receive', tier);
     const parts = await uploadParts(code, sealed, reservation, partBytes || state.partBytes, (p) => {
       meter.moved(p * sealed.size);
       setProgress('send', { sub: `${Math.round(p * 100)}% · only ciphertext leaves this device`, pct: p });
@@ -773,7 +774,7 @@ async function receive(code) {
   state.receiving = true;
   refreshPin();
   document.activeElement?.blur();
-  $('.speed', views['receive-progress']).classList.remove('on');
+  resetSpeed(views['receive-progress']);
   let meter;
   setProgress('receive', { title: 'Finding your drop', sub: `Code ${code}`, pct: null });
   go('receive', 'progress');
@@ -798,7 +799,7 @@ async function receive(code) {
     let shown = -1;
     let contents;
     try {
-      meter = speedMeter($('.speed', views['receive-progress']), 'send');
+      meter = speedMeter(views['receive-progress'], 'send');
       const plain = await unseal(code, pepper, res.body, (bytes) => {
         meter.moved(bytes);
         const pct = Math.floor((bytes / total) * 100);

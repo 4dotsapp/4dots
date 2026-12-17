@@ -541,6 +541,10 @@ Each digit reel spins a 30-digit strip down to its target over `950 + 170 × i` 
 
 JavaScript tweens jump straight to the end and springs snap. Loading spinners keep turning so progress stays visible.
 
+### The flow
+
+While a drop uploads or downloads, the loader gives way to a glass pipe with the drop running through it as dots. Each half is as wide as that side is fast (on a logarithmic scale), and the slower half turns accent, so the squeeze shows who is holding things up. Dots keep equal room: single file and quick where it is narrow, spread out where it opens. Their pace follows the real rate and stops when the transfer stalls. Under reduced motion the pipe is a still picture that updates with the numbers.
+
 ### Haptics
 
 Touch devices that allow it get short buzzes: a 10 ms tick for every control, a run of light ticks while a pill is dragged with a firmer notch for each option it passes, a slightly longer one as each digit of a code lands, and distinct patterns for success, warning and error (`buzz()` in `motion.js`, the general tick in `theme.js`). Nothing under reduced motion or with a mouse. iPhones offer no web API for it.
