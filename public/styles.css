@@ -1160,6 +1160,84 @@ label.option {
   animation: sweep 1.1s var(--out) infinite;
 }
 
+/* Whose connection sets the pace: opens under the bar once there is a rate. */
+.speed {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  transition: grid-template-rows 0.45s var(--out), opacity 0.45s var(--out);
+}
+
+.speed.on {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.speed-in {
+  min-height: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.speed-row {
+  display: grid;
+  grid-template-columns: 46px 1fr 74px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.speed-row:first-child {
+  margin-top: 18px;
+}
+
+.speed-row[hidden] {
+  display: none;
+}
+
+.speed-row i {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-2);
+}
+
+.speed-row i::before {
+  content: "";
+  display: block;
+  width: calc(var(--p, 0) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-2);
+  transition: width 0.5s var(--out), background-color 0.3s;
+}
+
+.speed-row.slower {
+  color: var(--text);
+}
+
+.speed-row.slower i::before {
+  background: var(--accent);
+}
+
+.speed-rate {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-verdict {
+  margin: 12px 0 0;
+  color: var(--text-2);
+}
+
+.speed-verdict:empty {
+  display: none;
+}
+
 @keyframes sweep {
   from { transform: translateX(-110%); }
   to { transform: translateX(300%); }

@@ -686,6 +686,46 @@ class Store:
         }
 
 
+class Traffic:
+    """How hard the server is working right now, for the speed comparison.
+
+    Keeps totals per second for a few seconds and nothing about who or what: bytes
+    moved, time spent waiting for the network, and time spent on storage.
+    """
+
+    WINDOW = 4
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.seconds = {"receive": {}, "send": {}}
+
+    def add(self, direction: str, size: int, network: float, storage: float) -> None:
+        now = int(time.monotonic())
+        with self.lock:
+            buckets = self.seconds[direction]
+            for old in [second for second in buckets if second <= now - self.WINDOW]:
+                del buckets[old]
+            bucket = buckets.setdefault(now, [0, 0.0, 0.0])
+            bucket[0] += size
+            bucket[1] += network
+            bucket[2] += storage
+
+    def busy(self, direction: str, capacity_mbps: float) -> bool:
+        """True when the server, not its visitors, is what holds transfers up."""
+        now = int(time.monotonic())
+        with self.lock:
+            recent = [values for second, values in self.seconds[direction].items()
+                      if now - self.WINDOW < second]
+        if not recent:
+            return False
+        size, network, storage = (sum(column) for column in zip(*recent))
+        rate = size * 8 / 1_000_000 / self.WINDOW
+        # A small drop alone also spends longer on storage than on waiting, so
+        # storage only counts once it fills a good part of the window.
+        stuck = storage > network and storage > self.WINDOW / 4
+        return stuck or rate > capacity_mbps * 0.6
+
+
 class ApiError(Exception):
     def __init__(self, status: int, message: str, headers: dict | None = None):
         super().__init__(message)
@@ -760,7 +800,7 @@ class Handler(BaseHTTPRequestHandler):
         return None
 
     ASSET_VERSION_RE = re.compile(
-        r'((?:src|href)="/(?:app\.js|crypto\.js|files\.js|motion\.js|slider\.js|styles\.css|config\.js|'
+        r'((?:src|href)="/(?:app\.js|crypto\.js|files\.js|motion\.js|slider\.js|speed\.js|styles\.css|config\.js|'
         r'theme\.js|site\.js|admin\.js|status\.js))(?:\?[^"]*)?(\x22)')
     # Both `import ... from './x.js'` and the on-demand `import('./x.js')`.
     IMPORT_RE = re.compile(r'(\bfrom\s*[\'"]|\bimport\s*\(\s*[\'"])(\./[^"\'?]+\.js)([\'])')
@@ -1030,6 +1070,8 @@ class Handler(BaseHTTPRequestHandler):
             })
         if path == "/api/status" and method == "GET":
             return self.json(200, store.status())
+        if path == "/api/speed" and method == "GET":
+            return self.json(200, self.speed())
 
         if path == "/api/drops" and method == "POST":
             wait = store.blocked("create", self.ip)
@@ -1093,6 +1135,34 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(404, "Not found.")
 
     # ── upload one part, streamed to its tier ──
+    def speed(self) -> dict:
+        """What this server can take in and give out, in Mb/s, and whether it is busy.
+
+        From the daily measurement: the slower of its connection and its storage.
+        Empty when it was never measured.
+        """
+        try:
+            measured = json.loads(
+                (Path(self.server.public_dir) / "network-speed.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+        def slowest(link: str, storage: str) -> float | None:
+            rates = [measured.get(link), (measured.get(storage) or 0) * 8]
+            rates = [rate for rate in rates if isinstance(rate, (int, float)) and rate > 0]
+            return round(min(rates), 1) if rates else None
+
+        receive = {TIER_RAM: slowest("downloadMbps", "ramWriteMBps"),
+                   TIER_SSD: slowest("downloadMbps", "ssdWriteMBps")}
+        send = slowest("uploadMbps", "ssdReadMBps")
+        traffic = self.server.traffic
+        return {
+            "receiveMbps": receive,
+            "sendMbps": send,
+            "receiveBusy": traffic.busy("receive", receive[TIER_SSD] or float("inf")),
+            "sendBusy": traffic.busy("send", send or float("inf")),
+        }
+
     def put_part(self, code: str, index: int) -> None:
         store = self.store
         token_value = self.headers.get("x-reservation", "")
@@ -1128,17 +1198,23 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with open(target, "wb", buffering=1024 * 256) as fh:
                 while remaining > 0:
+                    asked = time.monotonic()
                     chunk = self.rfile.read(min(1024 * 1024, remaining))
+                    arrived = time.monotonic()
                     if not chunk:
                         raise ApiError(400, "The upload was cut short.")
                     if len(head) < 4:
                         head += chunk[: 4 - len(head)]
                     written += len(chunk)
                     fh.write(chunk)
+                    self.server.traffic.add("receive", len(chunk), arrived - asked,
+                                            time.monotonic() - arrived)
                     remaining -= len(chunk)
                     self._body_read += len(chunk)
+                flushed = time.monotonic()
                 fh.flush()
                 os.fsync(fh.fileno())
+                self.server.traffic.add("receive", 0, 0.0, time.monotonic() - flushed)
             self._body_consumed = True
         except ApiError:
             target.unlink(missing_ok=True)
@@ -1226,10 +1302,14 @@ class Handler(BaseHTTPRequestHandler):
                 path = store.tier_dir(part.get("tier", TIER_SSD)) / part["name"]
                 with open(path, "rb") as fh:
                     while True:
+                        asked = time.monotonic()
                         chunk = fh.read(256 * 1024)
                         if not chunk:
                             break
+                        loaded = time.monotonic()
                         self.wfile.write(chunk)
+                        self.server.traffic.add("send", len(chunk), time.monotonic() - loaded,
+                                                loaded - asked)
                         delivered += len(chunk)
         except (BrokenPipeError, ConnectionResetError):
             pass
@@ -1248,6 +1328,10 @@ class Server(ThreadingHTTPServer):
     # Compressed bodies keyed by (path, etag): static text is requested often
     # and gzipping it on every request would only burn CPU on a small host.
     gzip_cache: dict = {}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.traffic = Traffic()
 
 
 def sweeper(store: Store, stop: threading.Event, interval: int) -> None:

@@ -2,6 +2,7 @@ import { bundle, unbundle, seal, unseal } from './crypto.js';
 import { describe, incomplete, rescue } from './files.js';
 import { buzz, ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
 import { liquidSlider } from './slider.js';
+import { speedMeter } from './speed.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TABS = ['send', 'receive'];
@@ -468,12 +469,14 @@ async function send() {
   const burn = burnToggle.checked;
   const { ttl } = state;
 
+  $('.speed', views['send-progress']).classList.remove('on');
+  let meter;
   setProgress('send', { title: 'Reserving a code', sub: 'Picking a free four-digit slot', pct: null });
   go('send', 'progress');
   try {
     // The expiry is declared up front so the server can pick the storage tier
     // before the first byte arrives: RAM for 10 min / 1 hour, SSD for 24 hours.
-    const { code, reservation, pepper, partBytes } = await api('/api/drops', {
+    const { code, reservation, pepper, partBytes, tier } = await api('/api/drops', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ttl }),
@@ -483,9 +486,12 @@ async function send() {
       setProgress('send', { sub: `${Math.round(p * 100)}% · AES-256-GCM, keyed by your code`, pct: p });
     });
     setProgress('send', { title: 'Uploading', sub: '0% · only ciphertext leaves this device', pct: 0 });
+    meter = speedMeter($('.speed', views['send-progress']), 'receive', tier);
     const parts = await uploadParts(code, sealed, reservation, partBytes || state.partBytes, (p) => {
+      meter.moved(p * sealed.size);
       setProgress('send', { sub: `${Math.round(p * 100)}% · only ciphertext leaves this device`, pct: p });
     });
+    meter.stop();
     setProgress('send', { title: 'Sealing it away', sub: 'Storing the encrypted drop', pct: null });
     const drop = await api(`/api/drops/${code}/commit`, {
       method: 'POST',
@@ -499,6 +505,7 @@ async function send() {
     go('send', 'compose', { dir: -1 });
     toast(err.message, 'error');
   } finally {
+    meter?.stop();
     state.sending = false;
     refreshCompose();
   }
@@ -766,6 +773,8 @@ async function receive(code) {
   state.receiving = true;
   refreshPin();
   document.activeElement?.blur();
+  $('.speed', views['receive-progress']).classList.remove('on');
+  let meter;
   setProgress('receive', { title: 'Finding your drop', sub: `Code ${code}`, pct: null });
   go('receive', 'progress');
   try {
@@ -789,12 +798,15 @@ async function receive(code) {
     let shown = -1;
     let contents;
     try {
+      meter = speedMeter($('.speed', views['receive-progress']), 'send');
       const plain = await unseal(code, pepper, res.body, (bytes) => {
+        meter.moved(bytes);
         const pct = Math.floor((bytes / total) * 100);
         if (!total || pct === shown) return;
         shown = pct;
         setProgress('receive', { sub: `${pct}% · decrypting on your device as it arrives`, pct: bytes / total });
       });
+      meter.stop();
       contents = await unbundle(plain);
       // Drops can hold files whose type the sender's device did not know.
       contents.files = await Promise.all(contents.files.map(async (file) => (
@@ -813,6 +825,7 @@ async function receive(code) {
     await go('receive', 'enter', { dir: -1 });
     pinError(err.message);
   } finally {
+    meter?.stop();
     state.receiving = false;
     refreshPin();
   }

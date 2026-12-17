@@ -112,6 +112,7 @@ Endpoints (identical to the Worker):
 |---|---|---|
 | `GET` | `/api/config` | `{maxBytes, partBytes, ttls, kdfIterations}` |
 | `GET` | `/api/status` | health, used by the stock `/status` page |
+| `GET` | `/api/speed` | how fast this server can take in and hand out drops, and whether it is busy |
 | `POST` | `/api/drops` | reserves a 4-digit code, returns `{code, reservation, pepper, partBytes}` |
 | `PUT` | `/api/drops/{code}/parts/{n}` | header `x-reservation`, `Content-Length` required, body must start with `NMB2` |
 | `POST` | `/api/drops/{code}/commit` | header `x-reservation`, body `{ttl, burn, parts}` |

@@ -107,6 +107,8 @@ def speed_rates() -> tuple[float, float]:
 
     result = subprocess.run(
         [SPEEDTEST_OOKLA, "--accept-license", "--accept-gdpr", "--format=json"],
+        # It crashes without a home directory, and systemd services have none.
+        env={"HOME": tempfile.gettempdir(), **os.environ},
         capture_output=True,
         check=True,
         text=True,
@@ -171,8 +173,10 @@ def main() -> int:
     try:
         snapshot = measure()
         publish(snapshot)
-    except Exception:
-        print("Network speed measurement failed.", file=sys.stderr)
+    except Exception as err:
+        why = (getattr(err, "stderr", None) or str(err)).strip().splitlines()
+        print(f"Network speed measurement failed: {type(err).__name__}: {why[-1] if why else ''}",
+              file=sys.stderr)
         return 1
 
     print(f"Download {snapshot['downloadMbps']:.1f} Mb/s; upload {snapshot['uploadMbps']:.1f} Mb/s")

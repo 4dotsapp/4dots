@@ -195,6 +195,10 @@ try:
     st, _, _ = call(f"/api/drops/{info['code']}")
     check("an expired drop is gone", st == 404, st)
 
+    print("\n=== speed comparison ===")
+    st, _, speed = call("/api/speed")
+    check("the speed address answers without a measurement", st == 200, (st, speed))
+
     print("\n=== rate limits ===")
     statuses = []
     for _ in range(32):

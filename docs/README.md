@@ -138,6 +138,7 @@ Icons live in [`docs/brand`](brand): the app icon with and without rounded corne
 │   ├── crypto.js       chunked AES-GCM seal / unseal
 │   ├── motion.js       tweens and speed-based motion blur
 │   ├── files.js        recognises files that arrive without a name, type or size
+│   ├── speed.js        shows whose connection sets the pace of a transfer
 │   ├── slider.js       press-and-drag liquid pill for the segmented controls
 │   ├── qr.js           QR code encoder for scanning a drop's link
 │   ├── sw.js           service worker that receives what's shared to the installed app

@@ -88,6 +88,10 @@ present, `speedtest-cli` otherwise) and a 32 MiB temporary file per tier, then
 copies a small JSON snapshot into the running container. Addresses, ISP and
 test-server details are discarded.
 
+The same snapshot feeds `/api/speed`, which the page reads during a transfer to
+say whether the visitor's connection or the server is the slower side. Without a
+snapshot the page shows only the visitor's own rate.
+
 The included systemd units run it once a day:
 
 ```sh
