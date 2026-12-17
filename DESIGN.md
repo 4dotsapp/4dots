@@ -425,8 +425,17 @@ A glass pill fixed at the bottom centre with an icon and short text. It springs 
 - **Closing:** Done, Escape or a tap outside.
 - **Focus:** moves into the dialog on open and back to the trigger on close.
 
+### File viewer
+
+Click a file or picture to see it in place. It is an opaque card rather than glass, so nothing shows through the content: `--bg` with 8% `--text`, 24px radius, hairline and `--shadow-lg`, on a 72% black scrim. The name and size sit above the content, which never grows past the window. It opens in 300 ms and closes with ✕, Escape, a click outside or the phone's back button.
+
+### Unlocked mark
+
+A 42px glass disc (`--fill-2`, highlight, hairline, `--shadow-sm`) with one plain check in `--text`, 24px and 2.6 stroke. The check draws itself in 420 ms, 200 ms after the result appears. No ring around the check: the disc is the ring.
+
 ### Progress
 
+- **Transfers:** a glass pipe the drop flows through, see [The flow](#the-flow).
 - **Spinner:** a 44px conic gradient masked to a 3px ring, spinning in 0.8 s.
 - **Bar:** 4px, `--fill-2` track and `--text` fill, `transition: width 0.25s var(--out)`.
 - **Unknown progress:** a 34% segment sweeping across (`sweep 1.1s var(--out) infinite`).
