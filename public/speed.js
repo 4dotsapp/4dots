@@ -173,6 +173,30 @@ function pipe(canvas, isShown) {
 /* ───────────── the meter ───────────── */
 
 let current = null;
+let hasApi = true;
+
+/**
+ * What the server can take in and hand out. Pages can be newer than the server
+ * process, which only restarts when no drop in memory would be lost. Until then
+ * this works the same figures out from the published measurement.
+ */
+async function serverSpeed() {
+  if (hasApi) {
+    const res = await fetch('/api/speed', { cache: 'no-store' });
+    if (res.ok) return res.json();
+    if (res.status !== 404) return null;
+    hasApi = false;
+  }
+  const res = await fetch('/network-speed.json');
+  if (!res.ok) return null;
+  const { downloadMbps, uploadMbps, ramWriteMBps, ssdWriteMBps, ssdReadMBps } = await res.json();
+  const slowest = (link, storage) => Math.min(link || Infinity, storage * 8 || Infinity);
+  const known = (mbps) => (Number.isFinite(mbps) ? mbps : null);
+  return {
+    receiveMbps: { ram: known(slowest(downloadMbps, ramWriteMBps)), ssd: known(slowest(downloadMbps, ssdWriteMBps)) },
+    sendMbps: known(slowest(uploadMbps, ssdReadMBps)),
+  };
+}
 
 /** Puts a progress view back to its plain loader. */
 export function resetSpeed(view) {
@@ -203,9 +227,8 @@ export function speedMeter(view, direction, tier) {
 
   const ask = async () => {
     try {
-      const res = await fetch('/api/speed', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
+      const data = await serverSpeed();
+      if (!data) return;
       capacity = direction === 'receive' ? data.receiveMbps?.[tier] : data.sendMbps;
       busy = Boolean(data[`${direction}Busy`]);
     } catch { /* not worth interrupting a transfer for */ }
