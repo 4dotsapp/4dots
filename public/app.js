@@ -1215,7 +1215,7 @@ function toast(message, tone = 'ok') {
       toastEl.hidden = true;
       animation.cancel();
     });
-  }, tone === 'error' ? 4500 : 2200);
+  }, tone === 'error' ? 4500 : 3000);
 }
 
 /* ───────────── shared to the app ───────────── */
