@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="liquid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -155,6 +155,7 @@
     </header>
 
     <section class="hero">
+      <p class="eyebrow reveal d1">How it works</p>
       <h1 class="reveal d1">How 4dots works.<br><span>From four digits to a decrypted file.</span></h1>
       <p class="lede reveal d2">The short version: the server reserves a code, your browser does the encryption, and the recipient's browser does the decryption.</p>
     </section>
@@ -181,7 +182,7 @@
 
       <h2>Where the bytes live</h2>
       <p>Short-lived drops (10 minutes and one hour) are held in a tmpfs, which is memory presented as a filesystem. Day-long drops are written to the server's SSD. If free memory drops below a safety floor, the server moves short-lived drops to the SSD and keeps serving them with the same code, names and bytes.</p>
-      <p class="note glass"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Memory is not durable. A restart, a reboot or a power cut clears the 10-minute and one-hour tiers. Choose one day when the drop has to survive a restart.</span></p>
+      <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Memory is not durable. A restart, a reboot or a power cut clears the 10-minute and one-hour tiers. Choose one day when the drop has to survive a restart.</span></p>
 
       <h2>Why wrong codes are rate-limited</h2>
       <p>Four digits are easy to share and just as easy to guess, so the code alone is not what protects a drop. Wrong attempts are limited per IP and against a global budget, and every drop expires. The combination is what stops a script from walking through all 10,000 codes before the drop disappears.</p>

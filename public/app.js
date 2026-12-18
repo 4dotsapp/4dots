@@ -1,6 +1,6 @@
 import { bundle, unbundle, seal, unseal } from './crypto.js';
 import { describe, incomplete, rescue } from './files.js';
-import { buzz, ease, holdBackdrop, judgeFrames, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
+import { buzz, ease, holdBackdrop, motionBlur, prefersReducedMotion, rollDigits, tween } from './motion.js';
 import { liquidSlider } from './slider.js';
 import { resetSpeed, speedMeter } from './speed.js';
 
@@ -151,7 +151,6 @@ function transition(next, axis = 'y', dir = 1) {
   };
 
   const control = { stopped: false };
-  const frames = [];
   const handle = {
     finish() {
       if (control.stopped) return;
@@ -173,7 +172,6 @@ function transition(next, axis = 'y', dir = 1) {
   running = handle;
 
   return tween(axis === 'x' ? 280 : 320, (v) => {
-    frames.push(performance.now());
     viewport.style.height = `${startHeight + (endHeight - startHeight) * v}px`;
     const out = -dir * travel * v;
     const into = dir * travel * (1 - v);
@@ -184,8 +182,6 @@ function transition(next, axis = 'y', dir = 1) {
     outBlur.track(out);
     inBlur.track(into);
   }, ease.outQuart, control).then(() => {
-    // Busy moments (encrypting, downloading) say nothing about the device itself.
-    if (!control.stopped && !state.sending && !state.receiving) judgeFrames(frames);
     handle.finish();
   });
 }
@@ -1205,14 +1201,16 @@ function toast(message, tone = 'ok') {
   toastEl.replaceChildren(icon(tone === 'error' ? 'alert' : 'check'), h('span', {}, message));
   toastEl.className = `toast glass ${tone}`;
   toastEl.hidden = false;
-  const frames = [
-    { opacity: 0, transform: 'translate(-50%, 18px) scale(0.94)', filter: 'blur(10px)' },
-    { opacity: 1, transform: 'translate(-50%, 0) scale(1)', filter: 'blur(0)' },
-  ];
-  toastEl.animate(frames, { duration: 460, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  toastEl.animate([
+    { opacity: 0, transform: 'translate(-50%, 18px) scale(0.94)' },
+    { opacity: 1, transform: 'translate(-50%, 0) scale(1)' },
+  ], { duration: 460, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    toastEl.animate([...frames].reverse(), { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.then((animation) => {
+    toastEl.animate([
+      { opacity: 1, transform: 'translate(-50%, 0) scale(1)' },
+      { opacity: 0, transform: 'translate(-50%, 12px) scale(0.96)' },
+    ], { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.then((animation) => {
       if (run !== toastRun) return;
       toastEl.hidden = true;
       animation.cancel();

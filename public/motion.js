@@ -5,27 +5,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 export const prefersReducedMotion = () => reducedMotion.matches;
 
-// Devices that can't keep up step down in two stages, each after two view changes
-// in a row below about 30 fps. First ("swift") panels stop bending the backdrop
-// while they move. If that is still too slow ("lite"), the background digits stop
-// drifting, motion blur and refraction switch off, and glass becomes a solid fill.
-const LITE_KEY = '4dots:lite';
-const LITE_DAYS = 30;
-let lite = document.documentElement.classList.contains('lite');
-let strikes = 0;
-
-function enableLite(since = Date.now()) {
-  lite = true;
-  document.documentElement.classList.add('lite');
-  try {
-    localStorage.setItem(LITE_KEY, String(since));
-  } catch {}
-}
-
-try {
-  const since = Number(localStorage.getItem(LITE_KEY));
-  if (since && Date.now() - since < LITE_DAYS * 86_400_000) enableLite(since);
-} catch {}
+const isLite = () => document.documentElement.classList.contains('lite');
 
 // Short buzzes for phones that allow them (Android; iPhones have no web API).
 // The plain tick for every button lives in theme.js, which all pages share.
@@ -43,24 +23,6 @@ export function buzz(name) {
   try {
     navigator.vibrate?.(BUZZ[name]);
   } catch { /* blocked by the browser: nothing to feel */ }
-}
-
-/** Judges how smoothly an animation ran from its frame timestamps. */
-export function judgeFrames(times) {
-  if (lite) return;
-  const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
-  const slow = gaps.length < 2 || gaps[gaps.length >> 1] > 34;
-  strikes = slow ? strikes + 1 : 0;
-  if (strikes < 2) return;
-  // First stop bending the glass while it moves; give up on glass altogether
-  // only if that was not enough.
-  const root = document.documentElement.classList;
-  if (root.contains('swift')) {
-    enableLite();
-  } else {
-    root.add('swift');
-    strikes = 0;
-  }
 }
 
 export const ease = {
@@ -118,7 +80,7 @@ function acquireFilter() {
 }
 
 export function motionBlur(el, axis, { strength = 0.5, max = 16 } = {}) {
-  if (lite) return { track() {}, release() {} };
+  if (isLite()) return { track() {}, release() {} };
   const filter = acquireFilter();
   const css = `url(#${filter.id})`;
   // Browsers serialize it back as url("#id"), so match on the id. Another
@@ -186,7 +148,8 @@ export function rollDigits(reels, code) {
     const blur = motionBlur(strip, 'y', { strength: 0.42, max: 22 });
     const release = holdBackdrop();
     const settle = (p) => (p < 0.7 ? 0 : Math.sin((Math.PI * (p - 0.7)) / 0.3) ** 2);
-    return tween(950 + i * 170, (_, p) => {
+    const still = document.documentElement.classList.contains('still');
+    return tween(still ? 0 : 950 + i * 170, (_, p) => {
       const pos = target * ease.outQuart(p) + 0.22 * settle(p);
       strip.style.transform = `translate3d(0, ${(-pos / cells) * 100}%, 0)`;
       blur.track(pos * reel.clientHeight);

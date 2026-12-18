@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="liquid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -151,6 +151,7 @@
     </header>
 
     <section class="hero">
+      <p class="eyebrow reveal d1">Secure sharing</p>
       <h1 class="reveal d1">Private file sharing.<br><span>Encrypted before it leaves your device.</span></h1>
       <p class="lede reveal d2">AES-256-GCM in the browser, a four-digit code to open it, and a drop that deletes itself when the time is up.</p>
     </section>
@@ -182,7 +183,7 @@
       <h2>Why four digits?</h2>
       <p>Because the hard part of sharing a secret is usually the channel you use to share the key. A four-digit code can be read over the phone, written on a whiteboard, or typed from a lock screen without a second app. The cost is entropy: 10,000 possibilities is small.</p>
       <p>4dots compensates with time and limits rather than with a longer code. Drops expire after 10 minutes, an hour or a day. Burn after first open makes a code single-use. Wrong guesses are limited per IP and by a global budget, so a distributed sweep cannot try every code before the longest drop expires. Used that way, the code is a hand-off token, not a password.</p>
-      <p class="note glass"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>For bank details, recovery phrases, medical records or anything that must stay secret for years, use a password manager or a long random key. 4dots is built for things that matter for minutes.</span></p>
+      <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>For bank details, recovery phrases, medical records or anything that must stay secret for years, use a password manager or a long random key. 4dots is built for things that matter for minutes.</span></p>
 
       <h2>Deletion is part of the design</h2>
       <p>Every drop has an end. It expires, it burns after the first open, or the sender deletes it early. When that happens the ciphertext is removed from storage. There are no backups, which is deliberate: a copy you forgot about is still a copy.</p>

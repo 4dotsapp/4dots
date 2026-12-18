@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="liquid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -173,6 +173,7 @@
     </header>
 
     <section class="hero">
+      <p class="eyebrow reveal d1">Private notes</p>
       <h1 class="reveal d1">Self-destructing notes.<br><span>Read once, then gone.</span></h1>
       <p class="lede reveal d2">Write it, share four digits, and the note is deleted the first time it is opened. Attach files if you need to.</p>
     </section>
@@ -200,7 +201,7 @@
         <li><strong>Four digits are not a strong password.</strong> Wrong guesses are rate-limited and notes expire within a day, but do not use it for recovery phrases or secrets that must hold for years.</li>
         <li><strong>The operator is part of the trust.</strong> The server only stores ciphertext, but it also holds a per-drop secret, so whoever runs it could in principle work out the key to a live drop. <a href="/secure-file-sharing">The encryption page</a> explains this in full.</li>
       </ul>
-      <p class="note glass"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Sending one password to one person is a good fit. For passwords a team uses every day, use a password manager with sharing.</span></p>
+      <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Sending one password to one person is a good fit. For passwords a team uses every day, use a password manager with sharing.</span></p>
 
       <h2>Run your own</h2>
       <p>4dots is open source under the MIT licence. If the notes should never touch a server you do not control, <a href="https://github.com/4dotsapp/4dots">host it yourself</a>.</p>

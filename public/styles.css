@@ -21,7 +21,9 @@
   --ink: #0c0c0b;
   --focus: rgb(242 241 237 / 0.55);
   --danger: #ff5f57;
+  --ticker: rgb(255 255 255 / 0.035);
   --ticker-clear: rgb(255 255 255 / 0.10);
+  --scrim: rgb(12 12 11 / 0.35);
 
   /* Derived tokens — always composed from the palette above. */
   --well: color-mix(in srgb, var(--bg) 55%, transparent);
@@ -62,7 +64,9 @@
     --ink: #f7f6f2;
     --focus: rgb(20 20 18 / 0.5);
     --danger: #d63a32;
+    --ticker: rgb(20 20 18 / 0.045);
     --ticker-clear: rgb(20 20 18 / 0.11);
+    --scrim: rgb(235 233 228 / 0.35);
     --knob: #f7f6f2;
   }
 }
@@ -87,7 +91,9 @@
   --ink: #f7f6f2;
   --focus: rgb(20 20 18 / 0.5);
   --danger: #d63a32;
+  --ticker: rgb(20 20 18 / 0.045);
   --ticker-clear: rgb(20 20 18 / 0.11);
+  --scrim: rgb(235 233 228 / 0.35);
   --knob: #f7f6f2;
 }
 
@@ -197,15 +203,20 @@ h2 {
   inset: 0;
   display: grid;
   align-content: space-evenly;
-  color: var(--ticker-clear);
+  color: var(--ticker);
   font: 800 clamp(150px, 34vh, 380px)/0.82 var(--font-display);
-  /* 800 at 300px+ collides glyphs with negative tracking on system fonts;
-     a hair of positive tracking keeps every pair apart at any size. */
-  letter-spacing: 0.015em;
-  word-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  font-kerning: none;
   white-space: nowrap;
   user-select: none;
+}
+
+/* Clear glass opts in with <html class="liquid">: the codes show through at
+   full clarity above every surface, and the glass lenses bend them at the rim. */
+.liquid .ticker {
+  color: var(--ticker-clear);
+  letter-spacing: 0.06em;
+  font-kerning: none;
 }
 
 .track {
@@ -221,80 +232,67 @@ h2 {
   animation-timing-function: steps(5700);
 }
 
+.liquid .track { animation-timing-function: steps(4500); }
+.liquid .track:nth-child(2) { animation-timing-function: steps(5700); }
+.liquid.lens-simple .track { animation-timing-function: steps(3000); }
+.liquid.lens-simple .track:nth-child(2) { animation-timing-function: steps(3800); }
+.liquid.lite .track { animation-timing-function: steps(2250); }
+.liquid.lite .track:nth-child(2) { animation-timing-function: steps(2850); }
+.liquid.still .track { animation-play-state: paused; }
+
 .track span {
   padding-right: 0.3em;
 }
 
-/* theme.js drives the drift (see startTicker): fewer updates a second than
-   the display refresh, and it can pause while typing or during a transfer. */
-.ticker-js .track {
-  animation: none;
-}
-
-.lite .track {
-  animation: none;
-  will-change: auto;
-}
-
-.vt-run .track {
+/* Pause the drift while a control is dragged, a theme transition runs, or the
+   visitor is typing so keystrokes and encryption never compete with the glass. */
+.hold-backdrop .track,
+.vt-run .track,
+.is-typing .track,
+.is-busy .track {
   animation-play-state: paused;
 }
 
-.lite .glass,
-.lite .glass.flat,
-.lite .glass.animating {
-  background: color-mix(in srgb, var(--bg) 86%, var(--text) 7%) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm);
-}
-
-.lite .glass::after {
-  display: none;
-}
-
-/* A panel that is resizing keeps its lens (.lensed, set by lens.js, which fits
-   the map to the new size as it moves). Without a lens it keeps the plain blur. */
-.glass.animating:not(.lensed) {
-  -webkit-backdrop-filter: blur(2px) saturate(160%) !important;
-  backdrop-filter: blur(2px) saturate(160%) !important;
-}
-
-/* Transitions ran slow here (see judgeFrames): clear, unbent glass while moving. */
-.swift .glass.lensed.animating {
-  -webkit-backdrop-filter: saturate(145%) !important;
-  backdrop-filter: saturate(145%) !important;
-}
-
-/* Lean devices: no backdrop filter at all on anything that moves or covers the
-   screen. The surfaces stay legible as a nearly opaque tint of the page. */
-.lean .glass.flat,
-.lean .glass.animating {
-  background: color-mix(in srgb, var(--bg) 90%, var(--text) 6%) !important;
+/* Weak devices (html.lite) keep the clear glass; only the bending stops. Frosted
+   glass without blur would be unreadable, so it turns solid and still instead. */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
-.lean .glass::after {
+html.lite:not(.liquid) .track {
+  animation: none;
+}
+
+html.calm:not(.liquid) .track {
+  animation: none;
+}
+
+html.lite:not(.liquid) .glass {
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 86%, var(--text) 7%);
+}
+
+html.lite:not(.liquid) .glass::after {
   display: none;
 }
 
-/* Users who ask the OS for less transparency get solid surfaces: the layered
-   backdrop filters are the most expensive thing on the page, and this is the
-   one case where the design bends without breaking. */
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
-  .glass.animating,
-  .glass.flat,
-  .hbtn.glass,
-  .seg {
-    background: color-mix(in srgb, var(--bg) 90%, var(--text) 5%) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+  .liquid .ticker {
+    color: var(--ticker);
   }
 
-  .glass::after {
-    display: none;
+  .liquid .glass {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  html.liquid.lite .glass,
+  html.liquid .toast {
+    background: color-mix(in srgb, var(--bg) 86%, var(--text) 7%);
   }
 }
 
@@ -354,16 +352,6 @@ h2 {
   background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / 0.07), transparent 60%);
   opacity: var(--sheen, 0);
   transition: opacity 0.6s;
-}
-
-/* Homepage: keep the app high on the first screen. */
-.home .hero {
-  padding-top: 12px;
-  gap: 8px;
-}
-
-.home .hero h1 {
-  font-size: clamp(24px, 6.4vw, 42px);
 }
 
 /* ───────────── layout ───────────── */
@@ -481,7 +469,7 @@ h2 {
   text-wrap: balance;
 }
 
-.hero h1 span {
+.hero h1 > span:not(.word) {
   color: var(--text-3);
 }
 
@@ -686,7 +674,7 @@ h2 {
   width: 42px;
   height: 42px;
   flex: none;
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--fill-2);
   box-shadow: inset 0 1px 0.5px var(--spec), inset 0 0 0 1px var(--hairline);
   color: var(--text);
@@ -1075,7 +1063,7 @@ label.option {
 /* The card itself is the glass loading panel; the content inside stays flat so
    glass never stacks on glass. One card carries every step of a wait. */
 #card:has(.view.active .progress) {
-  padding: 24px 18px 20px;
+  padding: 18px;
   border-radius: 24px;
 }
 
@@ -1769,8 +1757,6 @@ label.option {
 }
 
 footer.foot {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 220px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -2327,22 +2313,42 @@ footer a .i {
 
 .toast {
   position: fixed;
-  bottom: max(24px, env(safe-area-inset-bottom));
+  bottom: calc(max(24px, env(safe-area-inset-bottom) + 16px));
   left: 50%;
   z-index: 60;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: calc(100% - 32px);
-  padding: 12px 20px 12px 16px;
+  width: max-content;
+  min-height: 44px;
+  max-width: min(100vw - 32px, 440px);
+  padding: 10px 18px 10px 14px;
   border-radius: 999px;
+  color: var(--text);
   font-size: 14px;
   font-weight: 550;
+  line-height: 1.3;
   transform: translateX(-50%);
 }
 
+/* Clear glass over text can't be read: a calm middle for the words, and a
+   clear rim that still bends what's behind it. */
+.liquid .toast {
+  min-height: 54px;
+  padding: 14px 26px 14px 22px;
+  background: color-mix(in srgb, var(--bg) 12%, transparent);
+}
+
+.liquid .toast::after {
+  display: block;
+  inset: 9px;
+  opacity: 1;
+  background: var(--bg);
+  filter: blur(5px);
+}
+
 .toast .i {
-  color: var(--text);
+  color: var(--text-2);
 }
 
 .toast.error .i {
@@ -2367,69 +2373,9 @@ footer a .i {
     display: inline;
   }
 
-  /* Send screen: fit the whole upload/receive form high on one phone screen. */
-  .compose-note {
-    min-height: 80px;
-    padding: 12px 14px;
-  }
-
-  .dropzone {
-    gap: 10px;
-    margin-top: 8px;
-    padding: 8px 12px;
-  }
-
-  .dz-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-  }
-
-  .options {
-    margin: 8px 0 10px;
-  }
-
-  .option {
-    min-height: 44px;
-    padding: 3px 0;
-  }
-
-  #send-btn {
-    height: 46px;
-  }
-
-  .hint.idle {
-    display: none;
-  }
-
-  .card {
-    padding: 14px;
-    border-radius: 28px;
-  }
-
-  .options {
-    padding: 2px 6px 2px 14px;
-  }
-
-  .option-label .i {
-    display: none;
-  }
-
-  .chips button {
-    padding: 0 10px;
-  }
-
   .actions:has(> [data-action="share"][hidden]) > [data-action="qr"] {
     grid-column: 1 / -1;
   }
-
-}
-
-@media (max-width: 360px) {
-  :root {
-    --cell: 70px;
-  }
-
 }
 
 /* ───────────── guides and the homepage read-more block ───────────── */
@@ -2553,7 +2499,7 @@ footer a .i {
   display: block;
   margin-bottom: 2px;
   color: var(--text);
-  font: 600 14.5px/1.3 var(--font-display);
+  font: 600 15px/1.3 var(--font-display);
 }
 
 .guide-card span {
@@ -2565,25 +2511,39 @@ footer a .i {
 /* The short "about" panel under the questions is plain content, not a
    further question: a heading, a paragraph and the guide links. */
 .about {
-  padding: 20px 18px 18px;
-  border-radius: 24px;
+  padding: 22px;
+  border-radius: 32px;
 }
 
 .about > h2 {
   margin: 0 0 8px;
-  font: 600 17px/1.25 var(--font-display);
-  letter-spacing: -0.015em;
+  font: 660 20px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .about > p {
   margin: 0 0 14px;
   color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.doc .note:not(.glass) {
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
 /* ───────────── theme transitions ───────────── */
+/* The new theme spreads from the tapped button as a soft-edged circle of ink;
+   the old page settles back and blurs slightly underneath it. */
+@property --vt-p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -2591,28 +2551,65 @@ footer a .i {
 }
 
 html.vt-theme::view-transition-new(root) {
-  animation: vt-in 0.9s cubic-bezier(0.5, 0, 0.2, 1) both;
-}
-
-@keyframes vt-in {
-  from { clip-path: circle(0 at var(--vt-x) var(--vt-y)); }
-  to { clip-path: circle(150vmax at var(--vt-x) var(--vt-y)); }
+  --vt-r: calc(36px + (var(--vt-reach, 150vmax) - 36px) * var(--vt-p));
+  -webkit-mask: radial-gradient(circle at var(--vt-x) calc(100% - var(--vt-yb)),
+      #000 calc(var(--vt-r) - 36px),
+      rgb(0 0 0 / 0.5) calc(var(--vt-r) - 12px),
+      transparent var(--vt-r));
+  mask: radial-gradient(circle at var(--vt-x) calc(100% - var(--vt-yb)),
+      #000 calc(var(--vt-r) - 36px),
+      rgb(0 0 0 / 0.5) calc(var(--vt-r) - 12px),
+      transparent var(--vt-r));
+  animation: vt-spread 0.95s cubic-bezier(0.5, 0, 0.2, 1) both;
 }
 
 html.vt-theme::view-transition-old(root) {
+  transform-origin: var(--vt-x) calc(100% - var(--vt-yb));
   animation: vt-settle 0.9s cubic-bezier(0.65, 0, 0.25, 1) both;
-  transform-origin: var(--vt-x) var(--vt-y);
+}
+
+@keyframes vt-spread {
+  from { --vt-p: 0; }
+  to { --vt-p: 1; }
 }
 
 @keyframes vt-settle {
-  to { transform: scale(0.97); }
+  to { transform: scale(0.97); filter: blur(2px) brightness(0.92); }
 }
 
+/* A ring that ripples out of the button the moment it's tapped; it has its own
+   transition layer so it draws above both the old and the new page. */
+.theme-ripple {
+  position: fixed;
+  z-index: 2147483000;
+  pointer-events: none;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--text), 0 0 24px 4px var(--text);
+  opacity: 0;
+  view-transition-name: theme-ripple;
+}
+
+::view-transition-group(theme-ripple) { animation: none; }
+::view-transition-old(theme-ripple) { display: none; }
+::view-transition-new(theme-ripple) {
+  animation: theme-ripple 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes theme-ripple {
+  0% { opacity: 0.9; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(4.5); }
+}
+
+html.theme-fade,
 html.theme-fade *,
 html.theme-fade *::before,
 html.theme-fade *::after {
   transition: background-color 0.6s var(--out), color 0.6s var(--out),
-    border-color 0.6s var(--out), box-shadow 0.6s var(--out) !important;
+    border-color 0.6s var(--out), box-shadow 0.6s var(--out),
+    fill 0.6s var(--out), stroke 0.6s var(--out) !important;
 }
 
 .swap .i {
@@ -2621,6 +2618,11 @@ html.theme-fade *::after {
 
 @keyframes ticon {
   from { opacity: 0; transform: rotate(-150deg) scale(0.3); }
+}
+
+/* Headlines arrive word by word (theme.js). */
+.word {
+  display: inline-block;
 }
 
 @media (min-width: 640px) {
@@ -2633,8 +2635,38 @@ html.theme-fade *::after {
   .hero {
     padding-top: 4px;
   }
-  /* Footer stacks: one evenly spread row of links, then the small print,
-     instead of wrapping a link at a time beside the copyright. */
+
+  .hero .lede,
+  .lede {
+    font-size: 15px;
+  }
+
+  .card {
+    padding: 16px 16px 16px 14px;
+    border-radius: 28px;
+  }
+
+  .doc {
+    padding: 18px 16px;
+    border-radius: 28px;
+  }
+
+  .about {
+    padding: 16px 16px 16px 14px;
+    border-radius: 28px;
+  }
+
+  .pill {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  .note {
+    font-size: 13px;
+  }
+
+  /* Footer stacks: one evenly spread row of links, then the small print. */
   footer.foot {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -2642,6 +2674,7 @@ html.theme-fade *::after {
     gap: 0;
     padding: 4px 0 0;
   }
+
   .foot nav {
     order: -1;
     flex: none;
@@ -2650,53 +2683,36 @@ html.theme-fade *::after {
     gap: 0;
     margin: 0;
   }
-  /* The guide and legal pages carry longer menus: two aligned columns read
-     better than links wrapping one at a time. */
+
   .foot .foot-links {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 44px;
     align-items: center;
     gap: 0 8px;
-    justify-content: stretch;
   }
+
   .foot .foot-links a {
     justify-content: flex-start;
     min-width: 0;
   }
+
   .foot .copyright {
     padding: 0 2px;
     margin-top: 6px;
   }
+
   .foot .foot-note {
     padding: 0 2px;
     margin-top: 2px;
   }
-  .home .shell {
-    gap: 12px;
-    padding-top: max(10px, env(safe-area-inset-top));
-  }
-  .home .hero {
-    padding: 12px 2px 0;
-    gap: 5px;
-  }
-  .home .hero h1 {
-    font-size: clamp(22px, 6.4vw, 32px);
-    line-height: 1.1;
-  }
-  .hero .lede,
-  .lede {
-    font-size: 15px;
-  }
-  .doc {
-    padding: 18px 16px;
-    border-radius: 28px;
-  }
-  .note {
-    font-size: 13px;
-  }
+
   footer a {
-    padding: 0 8px;
+    padding: 0 4px;
+  }
+
+  .foot nav:not(.foot-links) a {
+    padding: 0 6px;
   }
 }
 
@@ -2704,345 +2720,31 @@ html.theme-fade *::after {
   .brand {
     font-size: 21px;
   }
-  /* The homepage's four icon links no longer fit one row down here; the words
-     alone do, and a single unbroken row beats one wrapped link. */
-  .foot nav:not(.foot-links) a .i {
-    display: none;
-  }
-  .foot nav:not(.foot-links) a {
-    justify-content: center;
-    padding: 0 10px;
-  }
+
   .hbtn.badge .label {
     display: none;
   }
+
   .hbtn.badge {
     width: 40px;
     min-width: 40px;
     padding: 0;
     justify-content: center;
   }
+
   .hbtn.badge .i {
     width: 20px;
     height: 20px;
-  }
-  footer a {
-    padding: 0 6px;
   }
 }
 
-/* ───────────── desktop polish ─────────────
-   On a PC the single-column mobile layout stretches into a wide, sparse
-   sheet. Keep the same structure, pull the column in, centre the display
-   copy and raise the type so form labels, FAQ answers and docs read at a
-   normal desktop size. */
-@media (min-width: 720px) {
-  body {
-    font-size: 16px;
+@media (max-width: 345px) {
+  :root {
+    --cell: 70px;
   }
 
-  .shell {
-    width: min(100% - 48px, 620px);
-    padding-top: max(24px, env(safe-area-inset-top));
-    gap: 22px;
-  }
-
-  .top {
-    min-height: 46px;
-  }
-
-  .brand {
-    gap: 10px;
-    font-size: 22px;
-  }
-
-  .logo {
-    width: 26px;
-    height: 26px;
-  }
-
-  .hbtn {
-    height: 40px;
-    min-width: 40px;
-    padding: 0 14px;
-    font-size: 12.5px;
-  }
-
-  .hbtn.round {
-    width: 40px;
-    padding: 0;
-  }
-
-  .hbtn .i {
-    width: 20px;
-    height: 20px;
-  }
-
-  .hbtn.badge .i {
-    width: 18px;
-    height: 18px;
-  }
-
-  .hero {
-    align-items: center;
-    gap: 12px;
-    padding: 14px 2px 4px;
-    text-align: center;
-  }
-
-  .hero .eyebrow {
-    font-size: 12.5px;
-    letter-spacing: 0.14em;
-  }
-
-  .hero h1 {
-    font-size: clamp(31px, 3.2vw, 36px);
-    line-height: 1.08;
-  }
-
-  .home .hero {
-    gap: 8px;
-    padding-top: 12px;
-  }
-
-  .home .hero h1 {
-    font-size: clamp(34px, 3.6vw, 42px);
-  }
-
-  .hero .lede {
-    margin-inline: auto;
-    max-width: 34em;
-    font-size: 17px;
-    line-height: 1.55;
-  }
-
-  .seg {
-    width: min(100%, 300px);
-  }
-
-  .seg button {
-    height: 42px;
-    font-size: 15.5px;
-  }
-
-  .card {
-    padding: 26px;
-  }
-
-  .compose-note {
-    min-height: 140px;
-    padding: 17px 18px;
-    font-size: 16.5px;
-    line-height: 1.55;
-  }
-
-  .dropzone {
-    gap: 15px;
-    margin-top: 14px;
-    padding: 15px 17px;
-  }
-
-  .dz-icon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .dz-icon .i {
-    width: 21px;
-    height: 21px;
-  }
-
-  .dz-text strong {
-    font-size: 15.5px;
-  }
-
-  .dz-text small {
-    font-size: 13.5px;
-  }
-
-  .options {
-    margin: 15px 0 19px;
-    padding: 4px 10px 4px 16px;
-  }
-
-  .option {
-    min-height: 58px;
-    padding: 8px 0;
-  }
-
-  .option-label {
-    gap: 11px;
-    font-size: 15.5px;
-  }
-
-  .chips button {
-    height: 34px;
-    padding: 0 13px;
-    font-size: 13.5px;
-  }
-
-  .chips-thumb {
-    top: 3px;
-    bottom: 3px;
-  }
-
-  .switch {
-    width: 54px;
-    height: 34px;
-  }
-
-  .switch::before {
-    top: 3px;
-    left: 3px;
-    width: 28px;
-    height: 28px;
-  }
-
-  .switch:checked::before {
-    transform: translateX(20px);
-  }
-
-  .switch:checked:active::before {
-    transform: translateX(14px);
-  }
-
-  .btn {
-    height: 54px;
-    font-size: 16px;
-  }
-
-  .hint {
-    margin-top: 13px;
-    font-size: 13.5px;
-  }
-
-  .faq {
-    gap: 10px;
-  }
-
-  .faq h2 {
-    margin: 6px 2px 2px;
-    font-size: 23px;
-    text-align: center;
-  }
-
-  .faq details {
-    border-radius: 22px;
-  }
-
-  .faq summary {
-    padding: 16px 18px;
-    font-size: 16px;
-  }
-
-  .faq p {
-    padding: 0 18px 18px;
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  .faq-more {
-    margin-top: 4px;
-  }
-
-  .about {
-    padding: 26px 24px 22px;
-    border-radius: 28px;
-    text-align: center;
-  }
-
-  .about > h2 {
-    margin-bottom: 10px;
-    font-size: 22px;
-    line-height: 1.22;
-  }
-
-  .about > p {
-    max-width: 34em;
-    margin: 0 auto 16px;
-    font-size: 15.5px;
-    line-height: 1.65;
-    text-wrap: pretty;
-  }
-
-  .guides {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    text-align: left;
-  }
-
-  .guide-card {
-    padding: 16px 14px;
-    border-radius: 20px;
-  }
-
-  .guide-card strong {
-    font-size: 15px;
-  }
-
-  .guide-card span {
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-
-  .doc {
-    padding: 28px 30px;
-    font-size: 16px;
-    line-height: 1.65;
-  }
-
-  .doc h2 {
-    margin: 32px 0 10px;
-    font-size: 23px;
-  }
-
-  .doc h3 {
-    margin: 24px 0 8px;
-    font-size: 17px;
-  }
-
-  .doc p,
-  .doc ul {
-    margin-bottom: 14px;
-  }
-
-  .doc .updated {
-    margin-top: 26px;
-    font-size: 13.5px;
-  }
-
-  .doc code {
-    font-size: 13.5px;
-  }
-
-  .note {
-    gap: 11px;
-    padding: 15px 17px;
-    font-size: 14.5px;
-    line-height: 1.55;
-  }
-
-  .doc table {
-    font-size: 14.5px;
-  }
-
-  .doc th,
-  .doc td {
-    padding: 9px 11px;
-  }
-
-  footer.foot {
-    padding-top: 8px;
-    font-size: 13px;
-  }
-
-  .fine,
-  .foot .foot-note {
-    font-size: 12.5px;
-  }
-
-  .status-overall .label {
-    font-size: 18px;
+  .foot nav:not(.foot-links) {
+    flex-wrap: wrap;
   }
 }
 
@@ -3086,86 +2788,5 @@ html.theme-fade *::after {
     animation: none !important;
     transform: none;
     opacity: 1;
-  }
-}
-
-/* ───────────── soft edges ─────────────
-   The drifting codes melt into the page colour towards every side of the
-   window instead of being cut off by it. */
-.ticker::after {
-  --edge-x: clamp(32px, 20vw, 760px);
-  --edge-y: clamp(72px, 26vh, 380px);
-  content: "";
-  position: absolute;
-  inset: 0;
-  /* Eased stops: a plain two-stop fade ends in a visible line. */
-  background:
-    linear-gradient(to right,
-      var(--bg) 0,
-      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-x) * 0.18),
-      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-x) * 0.38),
-      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-x) * 0.58),
-      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-x) * 0.78),
-      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-x) * 0.91),
-      transparent var(--edge-x)),
-    linear-gradient(to left,
-      var(--bg) 0,
-      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-x) * 0.18),
-      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-x) * 0.38),
-      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-x) * 0.58),
-      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-x) * 0.78),
-      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-x) * 0.91),
-      transparent var(--edge-x)),
-    linear-gradient(to bottom,
-      var(--bg) 0,
-      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-y) * 0.18),
-      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-y) * 0.38),
-      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-y) * 0.58),
-      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-y) * 0.78),
-      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-y) * 0.91),
-      transparent var(--edge-y)),
-    linear-gradient(to top,
-      var(--bg) 0,
-      color-mix(in srgb, var(--bg) 84%, transparent) calc(var(--edge-y) * 0.18),
-      color-mix(in srgb, var(--bg) 58%, transparent) calc(var(--edge-y) * 0.38),
-      color-mix(in srgb, var(--bg) 32%, transparent) calc(var(--edge-y) * 0.58),
-      color-mix(in srgb, var(--bg) 12%, transparent) calc(var(--edge-y) * 0.78),
-      color-mix(in srgb, var(--bg) 3%, transparent) calc(var(--edge-y) * 0.91),
-      transparent var(--edge-y));
-}
-
-.hero,
-.home .hero {
-  padding-top: 0;
-}
-
-/* ───────────── fit to the window ─────────────
-   The homepage scales with the visible part of the browser (vh and vw already
-   leave out tabs and toolbars), keeping the whole card on the first screen.
-   tan(atan2(a, b)) divides two lengths into the plain number zoom needs. */
-@media (min-width: 720px) {
-  .hero {
-    margin-top: -14px;
-  }
-
-  .home .card {
-    margin-bottom: 10px;
-  }
-
-  /* Reading pages match the homepage on big screens but never shrink: small
-     print would be too small to read on a laptop. */
-  .shell {
-    --fit: min(tan(atan2(100vh, 816px)), tan(atan2(100vw, 720px)));
-    zoom: clamp(1, 0.55 + 0.45 * var(--fit), 1.7);
-  }
-
-  .home .shell,
-  .home .qr-card,
-  .home .drag-card,
-  .home .toast {
-    /* Small windows shrink to fit exactly; larger ones grow at under half the
-       rate of the window, so a big monitor never gets an oversized page. */
-    --fit: min(tan(atan2(100vh, 816px)), tan(atan2(100vw, 720px)));
-    zoom: clamp(0.77, min(var(--fit), 0.55 + 0.45 * var(--fit)), 1.7);
   }
 }

@@ -1,14 +1,18 @@
-/* Shared site behaviour: theme, backdrop codes, accordion motion and pointer sheen.
-   Loaded as a classic same-origin script so the saved theme is applied before first paint. */
+/* Shared site behaviour: theme, backdrop codes, clear-glass lens tiers,
+   headline motion, accordion motion and pointer sheen.
+   Loaded as a classic same-origin script in <head> so the saved theme and
+   the device tier are applied before first paint. */
 (function () {
   'use strict';
 
   var root = document.documentElement;
+  var doc = document;
   var THEME_KEY = '4dots_theme';
-  var LITE_KEY = '4dots:lite';
+  var PERF_KEY = 'inpriv_perf_v2';
   var ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
   var reduce = matchMedia('(prefers-reduced-motion: reduce)');
   var lightQuery = matchMedia('(prefers-color-scheme: light)');
+  var reducedTransparency = matchMedia('(prefers-reduced-transparency: reduce)');
 
   /* ---- theme: apply the stored choice before the page paints ---- */
   try {
@@ -16,32 +20,154 @@
     if (storedTheme === 'dark' || storedTheme === 'light') root.dataset.theme = storedTheme;
   } catch (e) {}
 
-  /* ---- weak devices: <=2 GB memory, <=2 cores or Data Saver; and Firefox ---- */
-  try {
-    var nav = navigator;
-    var conn = nav.connection || nav.mozConnection || nav.webkitConnection;
-    var slowNet = Boolean(conn && (conn.saveData
-      || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g'));
-    var small = (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2)
-      || (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 2)
-      || slowNet;
-    /* Firefox cannot bend a backdrop, and re-blurs every glass surface in full on
-       each frame the codes behind it move. Solid surfaces are the version that
-       runs smoothly there. (-moz-orient exists in Gecko only.) */
-    var gecko = Boolean(window.CSS && CSS.supports('-moz-orient', 'inline'));
-    if (small || gecko) root.classList.add('lite');
+  /* ---- performance tiers -------------------------------------------------
+     full   lens with a rainbow rim (three displacements); codes step 30x/s
+     simple the same lens without the rim (one displacement); codes step 20x/s
+     lite   no backdrop filters: clear glass stays clear and its codes still
+            drift (15x/s), they only stop bending at the edge; frosted glass
+            turns solid and still. Motion loses its blur. (html.lite)
+     still  lite with the codes held and counters that don't turn (html.still)
+     Device hints pick the starting tier; a frame check after load steps down
+     one tier at a time and the result is kept for 7 days. */
+  var lensTier = 'full';
+  var liquid = root.classList.contains('liquid');
+  var chromium = /Chrome\//.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url(#x)');
+  var lensOn = liquid && chromium && !reducedTransparency.matches;
 
-    /* Mid-range devices (roughly 4 GB of memory) keep the glass but get the
-       cheaper variants of its most expensive parts; see the .lean rules. */
-    if (!small && !gecko && typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) {
-      root.classList.add('lean');
+  function savePerf() {
+    var v = {
+      lite: root.classList.contains('lite'),
+      still: root.classList.contains('still'),
+      lens: lensTier,
+      until: Date.now() + 7 * 864e5,
+    };
+    try { localStorage.setItem(PERF_KEY, JSON.stringify(v)); } catch (e) {}
+  }
+
+  function setLite(on) {
+    root.classList.toggle('lite', !!on);
+    if (!on) root.classList.remove('still');
+    savePerf();
+    window.dispatchEvent(new Event('4dots:lens-tier'));
+  }
+
+  function setStill() {
+    root.classList.add('lite', 'still');
+    savePerf();
+    window.dispatchEvent(new Event('4dots:lens-tier'));
+  }
+
+  function setLensTier(tier) {
+    if (tier === lensTier) return;
+    lensTier = tier;
+    root.classList.toggle('lens-simple', tier === 'simple');
+    window.dispatchEvent(new Event('4dots:lens-tier'));
+    savePerf();
+  }
+
+  function medianFrame(span, done) {
+    var times = [];
+    var last = 0;
+    var end = 0;
+    requestAnimationFrame(function tick(now) {
+      if (last) times.push(now - last);
+      last = now;
+      if (!end) end = now + span;
+      if (now < end && !doc.hidden) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      if (times.length < 20) { done(null); return; }
+      times.sort(function (a, b) { return a - b; });
+      done(times[times.length >> 1]);
+    });
+  }
+
+  function checkFrames(delay) {
+    setTimeout(function () {
+      if (doc.hidden) return;
+      medianFrame(2000, function (m) {
+        if (m === null) return;
+        if (root.classList.contains('lite')) {
+          if (m > 30) setStill();
+          return;
+        }
+        if (lensOn && lensTier === 'full' && m > 18) {
+          setLensTier('simple');
+          checkFrames(1500);
+          return;
+        }
+        if (m > 24) {
+          setLite(true);
+          if (liquid) checkFrames(1500);
+          return;
+        }
+        savePerf();
+      });
+    }, delay);
+  }
+
+  function drawsInSoftware() {
+    var ask = function (o) {
+      try { return doc.createElement('canvas').getContext('webgl', o); } catch (e) { return null; }
+    };
+    var drop = function (g) {
+      var x = g && g.getExtension('WEBGL_lose_context');
+      if (x) x.loseContext();
+    };
+    var gl = ask({});
+    if (!gl) return false;
+    var info = gl.getExtension('WEBGL_debug_renderer_info');
+    var name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    drop(gl);
+    if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(name)) return true;
+    var fast = ask({ failIfMajorPerformanceCaveat: true });
+    drop(fast);
+    return !fast;
+  }
+
+  function detectTier() {
+    if (/Firefox\//.test(navigator.userAgent)) root.classList.add('calm');
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(PERF_KEY) || 'null'); } catch (e) {}
+    if (saved && saved.until > Date.now()) {
+      root.classList.toggle('lite', !!saved.lite);
+      root.classList.toggle('still', !!saved.still && liquid);
+      lensTier = saved.lens === 'simple' ? 'simple' : 'full';
+      root.classList.toggle('lens-simple', lensTier === 'simple');
+      return;
     }
+    var n = navigator;
+    var c = n.connection || {};
+    if ((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || c.saveData === true) {
+      setLite(true);
+      if (liquid) checkFrames(2500);
+      return;
+    }
+    if (liquid) {
+      var checkSoftware = function () {
+        setTimeout(function () { if (drawsInSoftware()) setStill(); }, 1200);
+      };
+      if (doc.readyState === 'complete') checkSoftware();
+      else window.addEventListener('load', checkSoftware, { once: true });
+    }
+    if ((n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4)) {
+      lensTier = 'simple';
+      root.classList.add('lens-simple');
+    }
+    checkFrames(2500);
+  }
 
-    /* Older builds could leave a capable machine on the lite surfaces for 30
-       days after one janky second. That verdict is no longer trusted. */
-    localStorage.removeItem(LITE_KEY);
+  // Older builds left their own keys behind; they no longer decide anything.
+  try {
+    localStorage.removeItem('inpriv_perf');
+    localStorage.removeItem('4dots:lite');
+    sessionStorage.removeItem('4dots:lite-strikes');
   } catch (e) {}
 
+  detectTier();
+
+  /* ---- theme: system by default; the toggle stores an explicit choice ---- */
   function effectiveTheme() {
     return root.dataset.theme || (lightQuery.matches ? 'light' : 'dark');
   }
@@ -52,102 +178,107 @@
 
   function syncTheme() {
     var dark = effectiveTheme() === 'dark';
-    var button = document.getElementById('theme');
-    if (button) button.innerHTML = themeIcon(dark ? 'sun' : 'moon');
-    var colors = document.querySelectorAll('meta[name="theme-color"]');
+    var button = doc.getElementById('theme');
+    if (button) {
+      button.innerHTML = themeIcon(dark ? 'sun' : 'moon');
+      var label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    }
+    var colors = doc.querySelectorAll('meta[name="theme-color"]');
     for (var i = 0; i < colors.length; i++) {
       if (colors[i].getAttribute('media') === 'not all') continue;
       colors[i].setAttribute('content', dark ? '#0c0c0b' : '#ebe9e4');
     }
   }
 
-  function applyTheme(theme) {
-    root.dataset.theme = theme;
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  function setTheme(theme) {
+    if (theme === 'light' || theme === 'dark') {
+      root.dataset.theme = theme;
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    } else {
+      delete root.dataset.theme;
+      try { localStorage.removeItem(THEME_KEY); } catch (e) {}
+    }
     syncTheme();
-    var button = document.getElementById('theme');
-    if (button && !reduce.matches) {
-      button.classList.remove('swap');
-      void button.offsetWidth;
-      button.classList.add('swap');
+    window.dispatchEvent(new CustomEvent('4dots:theme', { detail: effectiveTheme() }));
+  }
+
+  function spinTheme() {
+    var button = doc.getElementById('theme');
+    if (!button) return;
+    button.classList.remove('swap');
+    void button.offsetWidth;
+    button.classList.add('swap');
+  }
+
+  var fadeTimer = 0;
+
+  function changeTheme(next, from) {
+    if (next === effectiveTheme() && root.dataset.theme) return;
+    if (reduce.matches) {
+      setTheme(next);
+      return;
+    }
+    if (!doc.startViewTransition) {
+      root.classList.add('theme-fade');
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(function () { root.classList.remove('theme-fade'); }, 700);
+      setTheme(next);
+      spinTheme();
+      return;
+    }
+    var x = innerWidth / 2;
+    var y = 0;
+    if (from && from.getBoundingClientRect) {
+      var r = from.getBoundingClientRect();
+      if (r.width) {
+        x = r.left + r.width / 2;
+        y = r.top + r.height / 2;
+      }
+    }
+    // Room for the address-bar area the Android snapshot also covers.
+    var reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 160;
+    root.style.setProperty('--vt-x', x + 'px');
+    root.style.setProperty('--vt-yb', (innerHeight - y) + 'px');
+    root.style.setProperty('--vt-reach', reach + 'px');
+    root.classList.add('vt-theme');
+    var ripple = doc.createElement('div');
+    ripple.className = 'theme-ripple';
+    ripple.setAttribute('aria-hidden', 'true');
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+    var done = function () {
+      root.classList.remove('vt-theme');
+      ripple.remove();
+    };
+    try {
+      var tr = doc.startViewTransition(function () {
+        setTheme(next);
+        spinTheme();
+        doc.body.appendChild(ripple);
+      });
+      tr.finished.then(done, done);
+    } catch (e) {
+      done();
+      setTheme(next);
+      spinTheme();
     }
   }
 
   function initTheme() {
-    var button = document.getElementById('theme');
     syncTheme();
     lightQuery.addEventListener?.('change', syncTheme);
+    var button = doc.getElementById('theme');
     if (!button) return;
-    var fadeTimer = 0;
     button.addEventListener('click', function () {
-      var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
-      if (reduce.matches) {
-        applyTheme(next);
-        return;
-      }
-      if (!document.startViewTransition) {
-        root.classList.add('theme-fade');
-        applyTheme(next);
-        clearTimeout(fadeTimer);
-        fadeTimer = setTimeout(function () { root.classList.remove('theme-fade'); }, 640);
-        return;
-      }
-      var rect = button.getBoundingClientRect();
-      var originX = rect.left + rect.width / 2;
-      var originY = rect.top + rect.height / 2;
-      var canAnimatePseudo = typeof KeyframeEffect !== 'undefined'
-        && 'pseudoElement' in KeyframeEffect.prototype;
-
-      // Fallback for browsers that support View Transitions but not pseudo-element
-      // Web Animations: a CSS keyframe reads the origin from custom properties.
-      var clear = function () { root.classList.remove('vt-theme', 'vt-run'); };
-      if (!canAnimatePseudo) {
-        root.style.setProperty('--vt-x', originX + 'px');
-        root.style.setProperty('--vt-y', originY + 'px');
-        root.classList.add('vt-theme');
-      }
-      // Freeze the backdrop ticker during the snapshot and reveal so the live glass
-      // layers behind the transition are not re-filtered every frame.
-      root.classList.add('vt-run');
-
-      judgeReveal();
-      var transition = document.startViewTransition(function () { applyTheme(next); });
-
-      if (canAnimatePseudo) {
-        transition.ready.then(function () {
-          var at = ' at ' + originX + 'px ' + originY + 'px';
-          var radius = Math.ceil(Math.hypot(
-            Math.max(originX, window.innerWidth - originX),
-            Math.max(originY, window.innerHeight - originY)
-          ));
-          var timing = { duration: 900, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' };
-          // The new theme opens as a circle centred on the tapped button.
-          root.animate(
-            { clipPath: ['circle(0px' + at + ')', 'circle(' + radius + 'px' + at + ')'] },
-            Object.assign({ pseudoElement: '::view-transition-new(root)' }, timing)
-          );
-          // The old page settles back towards the same point. Transform only: animating
-          // a full-screen blur here drops frames on phones.
-          root.animate(
-            {
-              transform: ['scale(1)', 'scale(0.97)'],
-              transformOrigin: [originX + 'px ' + originY + 'px', originX + 'px ' + originY + 'px'],
-            },
-            Object.assign({ pseudoElement: '::view-transition-old(root)' }, timing)
-          );
-        }).catch(function () {
-          root.classList.remove('vt-run');
-        });
-      }
-
-      transition.finished.then(clear, clear);
+      changeTheme(effectiveTheme() === 'dark' ? 'light' : 'dark', button);
     });
   }
 
   /* ---- backdrop: two rows of six random four-character codes ---- */
   function buildTicker() {
-    var tracks = document.querySelectorAll('.ticker .track');
-    if (!tracks.length) return;
+    var tracks = doc.querySelectorAll('.ticker .track');
     for (var t = 0; t < tracks.length; t++) {
       var codes = [];
       for (var i = 0; i < 6; i++) {
@@ -158,53 +289,6 @@
       var row = codes.join(' ');
       tracks[t].innerHTML = '<span>' + row + '</span><span>' + row + '</span>';
     }
-    startTicker(tracks);
-  }
-
-  /* ---- ticker motion: driven here rather than by a CSS animation ----
-     Every glass surface re-filters whatever is behind it whenever the backdrop
-     moves. Updating the backdrop ~30 times a second instead of at the display
-     rate halves that work on a 60 Hz screen and quarters it on a 120 Hz one,
-     while a drift this slow looks identical. It also lets the drift pause while
-     the visitor types, while a drop encrypts or downloads, and mid theme change. */
-  function startTicker(tracks) {
-    if (reduce.matches || root.classList.contains('lite')) return;
-    root.classList.add('ticker-js');
-    var DURATIONS = [150000, 190000];
-    var FRAME_MS = root.classList.contains('lean') ? 50 : 33;
-    var elapsed = 0;
-    var prev = 0;
-    var last = 0;
-    var half = 1;
-
-    var measure = function () {
-      half = (tracks[0].getBoundingClientRect().width || 2) / 2;
-    };
-    measure();
-    addEventListener('resize', measure);
-
-    var still = function () {
-      return root.classList.contains('vt-run') || root.classList.contains('is-busy')
-        || root.classList.contains('is-typing') || root.classList.contains('hold-backdrop');
-    };
-
-    function frame(now) {
-      if (reduce.matches || root.classList.contains('lite')) {
-        for (var i = 0; i < tracks.length; i++) tracks[i].style.transform = '';
-        return;
-      }
-      requestAnimationFrame(frame);
-      elapsed += still() ? 0 : Math.min(now - prev, 100);
-      prev = now;
-      if (now - last < FRAME_MS) return;
-      last = now;
-      for (var t = 0; t < tracks.length; t++) {
-        var progress = (elapsed / DURATIONS[t]) % 1;
-        if (t % 2) progress = 1 - progress;
-        tracks[t].style.transform = 'translate3d(' + (-half * progress).toFixed(2) + 'px, 0, 0)';
-      }
-    }
-    requestAnimationFrame(frame);
   }
 
   /* Pause the backdrop while the visitor is entering text, so keystrokes on a
@@ -214,44 +298,19 @@
       if (!el || el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT') return false;
       return el.tagName === 'TEXTAREA' || !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(el.type);
     };
-    document.addEventListener('focusin', function (event) {
+    doc.addEventListener('focusin', function (event) {
       if (textEntry(event.target)) root.classList.add('is-typing');
     });
-    document.addEventListener('focusout', function () {
+    doc.addEventListener('focusout', function () {
       requestAnimationFrame(function () {
-        if (!textEntry(document.activeElement)) root.classList.remove('is-typing');
+        if (!textEntry(doc.activeElement)) root.classList.remove('is-typing');
       });
     });
   }
 
-  /* The theme reveal is the heaviest animation on the site. If it stutters
-     twice in one session, the device is better off with the lean surfaces:
-     the glass stays, its costliest layers go. */
-  function judgeReveal() {
-    var times = [];
-    var started = 0;
-    function tick(now) {
-      if (!started) started = now;
-      times.push(now);
-      if (now - started < 850) requestAnimationFrame(tick);
-      else finish();
-    }
-    function finish() {
-      if (times.length < 8) return;
-      var gaps = times.slice(1).map(function (t, i) { return t - times[i]; })
-        .sort(function (a, b) { return a - b; });
-      var strikes = 0;
-      try { strikes = Number(sessionStorage.getItem('4dots:lite-strikes')) || 0; } catch (e) {}
-      strikes = gaps[gaps.length >> 1] > 25 ? strikes + 1 : 0;
-      try { sessionStorage.setItem('4dots:lite-strikes', String(strikes)); } catch (e) {}
-      if (strikes >= 2) root.classList.add('lean');
-    }
-    requestAnimationFrame(tick);
-  }
-
   /* ---- FAQ / collapsible rows: animate height and opacity with the Web Animations API ---- */
   function initAccordions() {
-    var rows = document.querySelectorAll('details.how, details.faq details, .faq details');
+    var rows = doc.querySelectorAll('details.how, details.faq details, .faq details');
     var seen = [];
     for (var i = 0; i < rows.length; i++) {
       if (seen.indexOf(rows[i]) !== -1) continue;
@@ -306,84 +365,78 @@
   /* ---- a short tick under the finger on every control, where the phone allows it ---- */
   function initTicks() {
     if (!navigator.vibrate || !matchMedia('(pointer: coarse)').matches) return;
-    document.addEventListener('click', function (event) {
+    doc.addEventListener('click', function (event) {
       if (reduce.matches || !event.target.closest) return;
       var control = event.target.closest('button, summary, a, .btn, [role="button"], input[type="checkbox"]');
       if (control) navigator.vibrate(10);
     }, true);
   }
 
-  /* ---- pointer sheen on every glass surface ---- */
+  /* ---- pointer sheen on glass (mouse only, one update per frame) ---- */
   function initSheen() {
-    if (!matchMedia('(hover: hover)').matches || reduce.matches || root.classList.contains('lite')
-        || root.classList.contains('lean')) return;
-    var pointer = null;
-    var frame = 0;
-
-    function track() {
-      frame = 0;
-      var x = pointer ? pointer.clientX : -9999;
-      var y = pointer ? pointer.clientY : -9999;
-      var glasses = document.querySelectorAll('.glass');
-      for (var i = 0; i < glasses.length; i++) {
-        var el = glasses[i];
-        var rect = el.getBoundingClientRect();
-        var near = Boolean(pointer) && x > rect.left - 60 && x < rect.right + 60 && y > rect.top - 60 && y < rect.bottom + 60;
-        if (!near && el.style.getPropertyValue('--sheen') !== '1') continue;
-        if (near) {
-          // Screen pixels to the element's own: the page is zoomed to fit the window.
-          var scale = rect.width / el.offsetWidth || 1;
-          el.style.setProperty('--mx', (x - rect.left) / scale + 'px');
-          el.style.setProperty('--my', (y - rect.top) / scale + 'px');
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    var px = 0, py = 0, target = null, lit = null, pending = false;
+    window.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      px = e.clientX;
+      py = e.clientY;
+      target = e.target && e.target.closest ? e.target.closest('.glass') : null;
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () {
+        pending = false;
+        var g = root.classList.contains('lite') ? null : target;
+        if (lit && lit !== g) lit.style.setProperty('--sheen', '0');
+        if (g) {
+          var r = g.getBoundingClientRect();
+          g.style.setProperty('--mx', (px - r.left) + 'px');
+          g.style.setProperty('--my', (py - r.top) + 'px');
+          if (lit !== g) g.style.setProperty('--sheen', '1');
         }
-        el.style.setProperty('--sheen', near ? '1' : '0');
-      }
-    }
-
-    window.addEventListener('pointermove', function (event) {
-      if (event.pointerType && event.pointerType !== 'mouse') return;
-      pointer = event;
-      if (frame) return;
-      frame = requestAnimationFrame(track);
+        lit = g;
+      });
     }, { passive: true });
-
-    function clear() {
-      pointer = null;
-      if (frame) return;
-      frame = requestAnimationFrame(track);
-    }
-    document.documentElement.addEventListener('pointerleave', clear);
-    window.addEventListener('blur', clear);
   }
 
-  /* One quiet measurement once the entrance has settled. A device that cannot
-     hold about 40 fps while the page simply sits there gets the lean surfaces.
-     Only hardware signals (<=2 GB, <=2 cores, Data Saver) may take a machine
-     all the way to the solid lite surfaces: a single busy second on a capable
-     desktop or phone must never do that. */
-  function probeFrames() {
-    if (root.classList.contains('lite') || root.classList.contains('lean')) return;
-    var strong = typeof navigator.hardwareConcurrency === 'number'
-      && navigator.hardwareConcurrency >= 8;
-    var times = [];
-    var started = 0;
-    function tick(now) {
-      if (!started) started = now;
-      times.push(now);
-      if (now - started < 1000) requestAnimationFrame(tick);
-      else finish();
-    }
-    function finish() {
-      if (times.length < 12) return;
-      var gaps = times.slice(1).map(function (t, i) { return t - times[i]; })
-        .sort(function (a, b) { return a - b; });
-      var median = gaps[gaps.length >> 1];
-      if (median > (strong ? 60 : 28)) root.classList.add('lean');
-    }
-    setTimeout(function () {
-      if (document.hidden) return;
-      requestAnimationFrame(tick);
-    }, 2400);
+  /* ---- headlines arrive word by word ---- */
+  function words(h) {
+    if (!h || h._words) return;
+    if (reduce.matches || doc.hidden || !h.animate) return;
+    h._words = true;
+    (function split(node) {
+      Array.from(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 1) { split(n); return; }
+        if (n.nodeType !== 3) return;
+        var parts = n.textContent.split(/(\s+)/).filter(Boolean).map(function (t) {
+          if (/^\s/.test(t)) return t;
+          var s = doc.createElement('span');
+          s.className = 'word';
+          s.textContent = t;
+          return s;
+        });
+        n.replaceWith.apply(n, parts);
+      });
+    })(h);
+    h.style.animation = 'none';
+    var lite = root.classList.contains('lite');
+    h.querySelectorAll('.word').forEach(function (w, i) {
+      var from = { opacity: 0, transform: 'translateY(0.7em) rotate(5deg)' };
+      var to = { opacity: 1, transform: 'none' };
+      if (!lite) {
+        from.filter = 'blur(8px)';
+        to.filter = 'none';
+      }
+      w.animate([from, to], {
+        duration: 720,
+        delay: 80 + i * 65,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'backwards',
+      });
+    });
+  }
+
+  function initWords() {
+    doc.querySelectorAll('.hero h1').forEach(words);
   }
 
   function ready() {
@@ -393,11 +446,11 @@
     initSheen();
     initTicks();
     initTypingPause();
-    probeFrames();
+    initWords();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ready, { once: true });
+  if (doc.readyState === 'loading') {
+    doc.addEventListener('DOMContentLoaded', ready, { once: true });
   } else {
     ready();
   }
