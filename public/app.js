@@ -1226,16 +1226,27 @@ const SHARE_CACHE = '4dots-share';
 
 async function takeShared() {
   const cache = await caches.open(SHARE_CACHE);
-  const meta = await cache.match('/share/meta').then((res) => res?.json());
+  const meta = await cache.match('/share/meta').then((res) => res?.json()).catch(() => null);
   if (!meta) {
     toast('Sharing to 4dots is ready now. Please share that again.');
     return;
   }
-  const files = await Promise.all(meta.files.map(async ({ key, name, type, lastModified }) => {
-    const blob = await (await cache.match(key)).blob();
-    return new File([blob], name, { type, lastModified });
-  }));
+  const files = [];
+  for (const [i, info] of (meta.files ?? []).entries()) {
+    const saved = await cache.match(info.key || `/share/file/${i}`);
+    if (!saved) continue;
+    const blob = await saved.blob();
+    if (!blob.size) continue;
+    files.push(new File([blob], info.name || `file-${i + 1}`, {
+      type: info.type || blob.type,
+      lastModified: info.lastModified || Date.now(),
+    }));
+  }
   await caches.delete(SHARE_CACHE);
+  if (!meta.text && !files.length) {
+    toast('Nothing came through from the share sheet. Choose the file here instead.', 'error');
+    return;
+  }
   if (meta.text) {
     note.value = note.value ? `${note.value}\n${meta.text}` : meta.text;
     note.dispatchEvent(new Event('input'));
@@ -1273,11 +1284,21 @@ buildReels();
 startLens();
 if (navigator.share) $('[data-action="share"]').hidden = false;
 refreshCompose();
-navigator.serviceWorker?.register('/sw.js').catch(() => {});
+// A versioned script URL gets past caches that keep sw.js for hours; the new
+// worker still controls the whole scope because the script lives at the root.
+navigator.serviceWorker?.register('/sw.js?v=20261218', { updateViaCache: 'none' }).catch(() => {});
 
-if (new URLSearchParams(location.search).has('share')) {
+const params = new URLSearchParams(location.search);
+if (params.has('share')) {
   history.replaceState(null, '', '/');
   takeShared().catch(() => toast('Couldn’t pick up what was shared.', 'error'));
+} else if (params.get('tab') === 'receive') {
+  // Launcher shortcut: open straight on the code entry view.
+  params.delete('tab');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+  setTab('receive', { instant: true });
+  showCard();
 }
 
 api('/api/config')

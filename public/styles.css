@@ -466,9 +466,9 @@ html.lite:not(.liquid) .glass::after {
 
 .hero h1 {
   margin: 0;
-  font: 660 clamp(30px, 7vw, 42px)/1.08 var(--font-display);
+  font: 660 clamp(26px, 7vw, 42px)/1.08 var(--font-display);
   letter-spacing: -0.035em;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
 .hero h1 > span:not(.word) {
@@ -2110,6 +2110,7 @@ footer a .i {
   display: grid;
   place-items: center;
   padding: 24px;
+  pointer-events: none;
   background: rgb(12 12 11 / 0.3);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -2737,6 +2738,12 @@ html.theme-fade *::after {
   .hbtn.badge .i {
     width: 20px;
     height: 20px;
+  }
+}
+
+@media (max-width: 300px) {
+  .hero h1 {
+    font-size: 23px;
   }
 }
 

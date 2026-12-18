@@ -26,25 +26,36 @@ self.addEventListener('fetch', (event) => {
 });
 
 async function receive(request) {
-  const form = await request.formData();
-  await caches.delete(SHARE_CACHE);
-  const cache = await caches.open(SHARE_CACHE);
+  let meta = { text: '', files: [] };
+  try {
+    const form = await request.formData();
 
-  // Apps often repeat the title or the link inside the text; keep each piece once.
-  const parts = [];
-  for (const key of ['title', 'text', 'url']) {
-    const value = String(form.get(key) ?? '').trim();
-    if (!value || parts.some((part) => part.includes(value))) continue;
-    for (let i = parts.length - 1; i >= 0; i--) if (value.includes(parts[i])) parts.splice(i, 1);
-    parts.push(value);
+    // Apps often repeat the title or the link inside the text; keep each piece once.
+    const parts = [];
+    for (const key of ['title', 'text', 'url']) {
+      const value = String(form.get(key) ?? '').trim();
+      if (!value || parts.some((part) => part.includes(value))) continue;
+      for (let i = parts.length - 1; i >= 0; i--) if (value.includes(parts[i])) parts.splice(i, 1);
+      parts.push(value);
+    }
+
+    const files = form.getAll('files').filter((file) => file instanceof File && file.size);
+    await caches.delete(SHARE_CACHE);
+    const cache = await caches.open(SHARE_CACHE);
+    await Promise.all(files.map((file, i) => cache.put(`/share/file/${i}`, new Response(file))));
+    meta = {
+      text: parts.join('\n'),
+      files: files.map((file, i) => ({ key: `/share/file/${i}`, name: file.name, type: file.type, lastModified: file.lastModified })),
+    };
+    await cache.put('/share/meta', Response.json(meta));
+  } catch {
+    // A broken payload or a full cache should still land in the app with an empty
+    // share, so the page can explain what happened instead of failing the launch.
+    try {
+      await caches.delete(SHARE_CACHE);
+      const cache = await caches.open(SHARE_CACHE);
+      await cache.put('/share/meta', Response.json(meta));
+    } catch {}
   }
-
-  const files = form.getAll('files').filter((file) => file instanceof File && file.size);
-  await Promise.all(files.map((file, i) => cache.put(`/share/file/${i}`, new Response(file))));
-  const meta = {
-    text: parts.join('\n'),
-    files: files.map((file, i) => ({ key: `/share/file/${i}`, name: file.name, type: file.type, lastModified: file.lastModified })),
-  };
-  await cache.put('/share/meta', Response.json(meta));
-  return Response.redirect('/?share', 303);
+  return Response.redirect(new URL('/?share', self.location.origin).href, 303);
 }
