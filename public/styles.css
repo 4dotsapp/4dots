@@ -388,8 +388,10 @@ html.lite:not(.liquid) .glass::after {
   letter-spacing: -0.03em;
 }
 
+/* The mark's visual centre sits a hair above the line box to line up with
+   the wordmark's cap height in the display face. */
 .brand .logo {
-  transform: translateY(0.11em);
+  transform: translateY(-1px);
 }
 
 .logo {
