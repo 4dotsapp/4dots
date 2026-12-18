@@ -17,8 +17,8 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshot-narrow.webp", "sizes": "720x1600", "type": "image/webp", "form_factor": "narrow", "label": "Send a note or a file with four digits" },
-    { "src": "/screenshot-wide.webp", "sizes": "1280x720", "type": "image/webp", "form_factor": "wide", "label": "4dots on a computer" }
+    { "src": "/screenshot-narrow.webp?v=20261218", "sizes": "720x1600", "type": "image/webp", "form_factor": "narrow", "label": "Send a note or a file" },
+    { "src": "/screenshot-wide.webp?v=20261218", "sizes": "1280x720", "type": "image/webp", "form_factor": "wide", "label": "4dots on a computer" }
   ],
   "shortcuts": [
     {
