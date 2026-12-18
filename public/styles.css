@@ -458,6 +458,7 @@ html.lite:not(.liquid) .glass::after {
   flex-direction: column;
   gap: 12px;
   padding: 14px 2px 4px;
+  text-align: center;
 }
 
 .hero .eyebrow {
